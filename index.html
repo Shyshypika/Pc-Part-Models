@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D PC Builder - Studio Showcase</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      overflow: hidden;
+      background: radial-gradient(circle at 58% 48%, #22262f 0%, #0d0f13 100%);
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #e4e7ec;
+    }
+    #ui-panel {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      width: 305px;
+      max-height: calc(100vh - 32px);
+      overflow-y: auto;
+      background: rgba(16, 19, 24, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 16px;
+      z-index: 10;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+    }
+    h1 {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: #fff;
+      margin-bottom: 2px;
+    }
+    p.sub {
+      font-size: 11px;
+      color: #98a2b3;
+      margin-bottom: 14px;
+    }
+    .control-group { margin-bottom: 13px; }
+    label {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #98a2b3;
+      margin-bottom: 6px;
+    }
+    .btn-row { display: flex; gap: 5px; flex-wrap: wrap; }
+    button {
+      flex: 1 1 30%;
+      padding: 7px 6px;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #1d222b;
+      color: #e4e7ec;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover { background: #29303d; }
+    button.active {
+      background: #6941c6;
+      border-color: #875bf7;
+      color: #fff;
+      box-shadow: 0 0 12px rgba(127, 86, 217, 0.45);
+    }
+    .rgb-swatches {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.25);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .swatch:hover { transform: scale(1.12); }
+    input[type="color"] {
+      width: 34px;
+      height: 26px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 0;
+      font-size: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    input[type="checkbox"] {
+      accent-color: #7f56d9;
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+    #status {
+      margin-top: 8px;
+      font-size: 11px;
+      color: #6ce9a6;
+    }
+  </style>
+
+  <!-- jsDelivr CDN (works directly on file://) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+
+  <!-- PC Parts Modules -->
+  <script src="./PCPARTS/gaming-desk.js"></script>
+  <script src="./PCPARTS/rog-oled-monitor.js"></script>
+  <script src="./PCPARTS/corsair-k65-keyboard.js"></script>
+  <script src="./PCPARTS/logitech-g502-mouse.js"></script>
+  <script src="./PCPARTS/nzxt-h9-flow.js"></script>
+  <script src="./PCPARTS/am5-motherboard.js"></script>
+  <script src="./PCPARTS/amd-ryzen-8000.js"></script>
+  <script src="./PCPARTS/amd-wraith-stealth.js"></script>
+  <script src="./PCPARTS/kingston-nv3-ssd.js"></script>
+  <script src="./PCPARTS/corsair-vengeance-ddr5.js"></script>
+  <script src="./PCPARTS/corsair-rs120-argb.js"></script>
+  <script src="./PCPARTS/pny-rtx-5090.js"></script>
+  <script src="./PCPARTS/msi-mpg-a1000gs.js"></script>
+  <script src="./PCPARTS/rear-io-shield.js"></script>
+</head>
+<body>
+
+  <div id="ui-panel">
+    <h1>PC Part Studio</h1>
+    <p class="sub">H9 Flow + B650M + Ryzen + RTX 5090</p>
+
+    <div class="control-group">
+      <label>Build Theme</label>
+      <div class="btn-row">
+        <button id="btn-black" class="active">Matte Black</button>
+        <button id="btn-white">Matte White</button>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <label>System RGB Sync (Case + Fans + RAM + GPU)</label>
+      <div class="btn-row">
+        <button id="rgb-rainbow" class="active">iCUE Rainbow</button>
+        <button id="rgb-solid">Solid Color</button>
+        <button id="rgb-off">Off</button>
+      </div>
+      <div class="rgb-swatches">
+        <div class="swatch" style="background:#38bdf8" data-hex="#38bdf8" title="Ice Cyan"></div>
+        <div class="swatch" style="background:#a855f7" data-hex="#a855f7" title="UV Purple"></div>
+        <div class="swatch" style="background:#f43f5e" data-hex="#f43f5e" title="Crimson Red"></div>
+        <div class="swatch" style="background:#10b981" data-hex="#10b981" title="NVIDIA Green"></div>
+        <div class="swatch" style="background:#f59e0b" data-hex="#f59e0b" title="Solar Gold"></div>
+        <div class="swatch" style="background:#ffffff" data-hex="#ffffff" title="Pure White"></div>
+        <input type="color" id="rgb-picker" value="#38bdf8" title="Custom RGB Color" />
+      </div>
+    </div>
+
+    <div class="control-group">
+      <label>Installed Parts</label>
+      <div class="toggle-row">
+        <span>ASRock B650M-HDV/M.2</span>
+        <input type="checkbox" id="toggle-mobo" checked />
+      </div>
+      <div class="toggle-row">
+        <span>AMD Ryzen 7 8700G</span>
+        <input type="checkbox" id="toggle-cpu" checked />
+      </div>
+      <div class="toggle-row">
+        <span>AMD Wraith Stealth Cooler</span>
+        <input type="checkbox" id="toggle-cooler" checked />
+      </div>
+      <div class="toggle-row">
+        <span>Kingston NV3 500GB M.2 SSD</span>
+        <input type="checkbox" id="toggle-ssd" checked />
+      </div>
+      <div class="toggle-row">
+        <span>Corsair VENGEANCE 32GB DDR5</span>
+        <input type="checkbox" id="toggle-ram" checked />
+      </div>
+      <div class="toggle-row">
+        <span>PNY GeForce RTX 5090 32GB</span>
+        <input type="checkbox" id="toggle-gpu" checked />
+      </div>
+      <div class="toggle-row">
+        <span>MSI MPG A1000GS 1000W PSU</span>
+        <input type="checkbox" id="toggle-psu" checked />
+      </div>
+      <div class="toggle-row">
+        <span>Rear I/O Output Plate</span>
+        <input type="checkbox" id="toggle-io" checked />
+      </div>
+      <div class="toggle-row">
+        <span>RS120 ARGB Fans (6 In / 1 Out)</span>
+        <input type="checkbox" id="toggle-fans" checked />
+      </div>
+    </div>
+
+    <div class="control-group">
+      <label>Workspace & Inspection Tools</label>
+      <div class="toggle-row">
+        <span>Logitech G502 HERO Mouse</span>
+        <input type="checkbox" id="toggle-mouse" checked />
+      </div>
+      <div class="toggle-row">
+        <span>Corsair K65 Plus Keyboard</span>
+        <input type="checkbox" id="toggle-keyboard" checked />
+      </div>
+      <div class="toggle-row">
+        <span>ASUS ROG OLED Monitor</span>
+        <input type="checkbox" id="toggle-monitor" checked />
+      </div>
+      <div class="toggle-row">
+        <span>Ergonomic Gaming Desk</span>
+        <input type="checkbox" id="toggle-desk" checked />
+      </div>
+      <div class="toggle-row">
+        <span>Rear-Chamber PSU Cables</span>
+        <input type="checkbox" id="toggle-cables" checked />
+      </div>
+      <div class="toggle-row">
+        <span>Tempered Glass Panels</span>
+        <input type="checkbox" id="toggle-glass" checked />
+      </div>
+      <div class="toggle-row">
+        <span>Show Part Mount Anchors</span>
+        <input type="checkbox" id="toggle-anchors" />
+      </div>
+      <div class="toggle-row">
+        <span>Auto-Rotate Turntable</span>
+        <input type="checkbox" id="toggle-rotate" />
+      </div>
+    </div>
+
+    <div class="control-group">
+      <label>Camera Views</label>
+      <div class="btn-row">
+        <button id="cam-desk">Desk</button>
+        <button id="cam-monitor">Screen</button>
+        <button id="cam-keyboard">Keyboard</button>
+        <button id="cam-mouse">Mouse</button>
+        <button id="cam-front">Case</button>
+        <button id="cam-mobo">Board & RAM</button>
+        <button id="cam-gpu">RTX 5090</button>
+        <button id="cam-rear">Rear Chamber</button>
+      </div>
+    </div>
+
+    <div id="status">Loaded: Full RTX 5090 + Ryzen Build</div>
+  </div>
+
+  <script>
+    const statusEl = document.getElementById('status');
+
+    if (
+      typeof THREE === 'undefined' ||
+      typeof window.createGamingDesk !== 'function' ||
+      typeof window.createROGOledMonitor !== 'function' ||
+      typeof window.createCorsairK65Keyboard !== 'function' ||
+      typeof window.createLogitechG502Mouse !== 'function' ||
+      typeof window.createNZXTH9Flow !== 'function' ||
+      typeof window.createAM5Motherboard !== 'function' ||
+      typeof window.createAMDRyzen8000 !== 'function' ||
+      typeof window.createAMDWraithStealth !== 'function' ||
+      typeof window.createKingstonNV3SSD !== 'function' ||
+      typeof window.createCorsairVengeanceDDR5 !== 'function' ||
+      typeof window.createCorsairRS120ARGB !== 'function' ||
+      typeof window.createPNYRtx5090 !== 'function' ||
+      typeof window.createMSIMPGA1000GS !== 'function' ||
+      typeof window.createRearIOShield !== 'function'
+    ) {
+      statusEl.style.color = '#f97066';
+      statusEl.textContent = 'Error: Check files inside ./PCPARTS/';
+    } else {
+      statusEl.style.color = '#6ce9a6';
+      statusEl.textContent = 'Loaded: Full Build + Desk + Peripherals';
+    }
+
+    // --- Rear-Chamber Sleeved PSU Cable Builder ---
+    function createRearChamberRibbon(waypoints, cols, rows, wireRadius, wirePitch, cableMat, combMat, connectorMat, startDir, endDir, combPositions) {
+      const bundleGroup = new THREE.Group();
+      const vecPts = waypoints.map((p) => new THREE.Vector3(p[0], p[1], p[2]));
+      const curve = new THREE.CatmullRomCurve3(vecPts, false, 'catmullrom', 0.3);
+      const samples = 40;
+      const frames = curve.computeFrenetFrames(samples, false);
+      const basePts = curve.getPoints(samples);
+
+      for (let c = 0; c < cols; c++) {
+        for (let r = 0; r < rows; r++) {
+          const offsetN = (c - (cols - 1) / 2) * wirePitch;
+          const offsetB = (r - (rows - 1) / 2) * wirePitch;
+          const wirePts = [];
+
+          for (let i = 0; i <= samples; i++) {
+            const p = basePts[i].clone();
+            p.addScaledVector(frames.normals[i], offsetN);
+            p.addScaledVector(frames.binormals[i], offsetB);
+            wirePts.push(p);
+          }
+
+          const wireCurve = new THREE.CatmullRomCurve3(wirePts);
+          const wireMesh = new THREE.Mesh(
+            new THREE.TubeGeometry(wireCurve, samples, wireRadius, 6, false),
+            cableMat
+          );
+          wireMesh.castShadow = true;
+          bundleGroup.add(wireMesh);
+        }
+      }
+
+      const ribbonW = cols * wirePitch + wireRadius * 1.4;
+      const ribbonD = rows * wirePitch + wireRadius * 1.4;
+
+      combPositions.forEach((u) => {
+        const idx = Math.round(u * samples);
+        const pos = basePts[idx];
+        const tangent = frames.tangents[idx];
+        const normal = frames.normals[idx];
+        const binormal = frames.binormals[idx];
+
+        const comb = new THREE.Mesh(
+          new THREE.BoxGeometry(ribbonW + 0.0012, 0.0028, ribbonD + 0.0012),
+          combMat
+        );
+        const basis = new THREE.Matrix4().makeBasis(normal, tangent, binormal);
+        comb.quaternion.setFromRotationMatrix(basis);
+        comb.position.copy(pos);
+        bundleGroup.add(comb);
+      });
+
+      const makePlug = (pt, dirVec, plugLen) => {
+        const plug = new THREE.Mesh(
+          new THREE.BoxGeometry(ribbonW + 0.0016, plugLen, ribbonD + 0.0016),
+          connectorMat
+        );
+        const dir = dirVec.clone().normalize();
+        plug.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+        plug.position.copy(pt).addScaledVector(dir, -plugLen * 0.45);
+
+        const latch = new THREE.Mesh(
+          new THREE.BoxGeometry(0.0035, plugLen * 0.65, 0.002),
+          combMat
+        );
+        latch.position.set(0, 0, (ribbonD + 0.0016) / 2 + 0.0007);
+        plug.add(latch);
+        return plug;
+      };
+
+      bundleGroup.add(makePlug(vecPts[0], startDir, 0.012));
+      bundleGroup.add(makePlug(vecPts[vecPts.length - 1], endDir, 0.013));
+
+      return bundleGroup;
+    }
+
+    function buildConnectedPSUCables(themeColor, psuObj, moboObj, gpuObj) {
+      const isWhite = themeColor === 'white';
+      const cableMat = new THREE.MeshStandardMaterial({
+        color: isWhite ? 0xe2e8f0 : 0x16191e,
+        roughness: 0.78,
+        metalness: 0.05,
+      });
+      const gpuWireMat = new THREE.MeshStandardMaterial({
+        color: isWhite ? 0xcbd5e1 : 0x1e232b,
+        roughness: 0.75,
+        metalness: 0.08,
+      });
+      const combMat = new THREE.MeshStandardMaterial({
+        color: isWhite ? 0x1e293b : 0x334155,
+        roughness: 0.4,
+        metalness: 0.5,
+      });
+      const connectorMat = new THREE.MeshStandardMaterial({
+        color: 0x0b0d10,
+        roughness: 0.45,
+        metalness: 0.2,
+      });
+
+      pcCase.updateMatrixWorld(true);
+
+      const localSocketToCase = (partObj, lx, ly, lz) => {
+        const worldPt = partObj.localToWorld(new THREE.Vector3(lx, ly, lz));
+        return pcCase.worldToLocal(worldPt);
+      };
+
+      const psuAtxStart = localSocketToCase(psuObj, 0.018, -0.044, 0.077);
+      const moboBackAtx = localSocketToCase(moboObj, -0.005, 0.015, 0.085);
+      const atx24Cable = createRearChamberRibbon(
+        [
+          [psuAtxStart.x, psuAtxStart.y, psuAtxStart.z],
+          [-0.078, 0.145, -0.045],
+          [-0.075, moboBackAtx.y - 0.025, 0.015],
+          [-0.036, moboBackAtx.y, moboBackAtx.z],
+          [moboBackAtx.x, moboBackAtx.y, moboBackAtx.z],
+        ],
+        2, 7, 0.0011, 0.0023, cableMat, combMat, connectorMat,
+        new THREE.Vector3(0, 0, 1),
+        new THREE.Vector3(1, 0, 0),
+        [0.45, 0.72]
+      );
+      atx24Cable.name = 'Cable_ATX_24Pin';
+
+      const psuCpuStart = localSocketToCase(psuObj, -0.003, 0.018, 0.077);
+      const moboBackCpu = localSocketToCase(moboObj, -0.005, 0.105, -0.078);
+      const cpuEpsCable = createRearChamberRibbon(
+        [
+          [psuCpuStart.x, psuCpuStart.y, psuCpuStart.z],
+          [-0.082, 0.265, -0.105],
+          [-0.068, moboBackCpu.y - 0.010, moboBackCpu.z - 0.010],
+          [-0.032, moboBackCpu.y, moboBackCpu.z],
+          [moboBackCpu.x, moboBackCpu.y, moboBackCpu.z],
+        ],
+        2, 4, 0.00105, 0.0022, cableMat, combMat, connectorMat,
+        new THREE.Vector3(0, 0, 1),
+        new THREE.Vector3(1, 0, 0),
+        [0.48, 0.76]
+      );
+      cpuEpsCable.name = 'Cable_CPU_8Pin';
+
+      const psuGpuStart = localSocketToCase(psuObj, -0.024, 0.018, 0.077);
+      const gpuRearEdge = localSocketToCase(gpuObj, 0.012, 0.004, 0.045);
+      const gpu12vCable = createRearChamberRibbon(
+        [
+          [psuGpuStart.x, psuGpuStart.y, psuGpuStart.z],
+          [-0.075, 0.178, -0.048],
+          [-0.038, gpuRearEdge.y, gpuRearEdge.z - 0.008],
+          [gpuRearEdge.x, gpuRearEdge.y, gpuRearEdge.z],
+        ],
+        2, 6, 0.0010, 0.0021, gpuWireMat, combMat, connectorMat,
+        new THREE.Vector3(0, 0, 1),
+        new THREE.Vector3(1, 0, 0),
+        [0.42, 0.74]
+      );
+      gpu12vCable.name = 'Cable_GPU_12V2x6';
+
+      const group = new THREE.Group();
+      group.name = 'PSU_Modular_Cables';
+      group.add(atx24Cable, cpuEpsCable, gpu12vCable);
+      return { group, atx24Cable, cpuEpsCable, gpu12vCable };
+    }
+
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.01, 15);
+    camera.position.set(0.32, 1.34, 1.65);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    document.body.appendChild(renderer.domElement);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.46;
+
+    const floor = new THREE.Mesh(
+      new THREE.CircleGeometry(2.6, 48),
+      new THREE.MeshStandardMaterial({ color: 0x161920, roughness: 0.78, metalness: 0.15 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.3);
+    keyLight.position.set(1.3, 2.8, 1.6);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.bias = -0.0004;
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0xcbd8ec, 0.85);
+    fillLight.position.set(-1.6, 1.5, 1.4);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(0xffffff, 1.2);
+    rimLight.position.set(-1.1, 2.2, -1.8);
+    scene.add(rimLight);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.target.set(0.05, 0.88, 0);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 0.08;
+    controls.maxDistance = 3.8;
+
+    let currentColor = 'black';
+    let rgbMode = 'rainbow';
+    let rgbHex = '#38bdf8';
+
+    let gamingDesk = null;
+    let rogMonitor = null;
+    let k65Keyboard = null;
+    let g502Mouse = null;
+    let pcCase = null;
+    let motherboard = null;
+    let cpu = null;
+    let cpuCooler = null;
+    let nv3Ssd = null;
+    let masterRamStick = null;
+    let ramKitGroup = null;
+    let gpu = null;
+    let psu = null;
+    let cableSet = null;
+    let rearIO = null;
+    let masterFan = null;
+    let fansGroup = null;
+    let spinningRotors = [];
+
+    function getCaseOffset() {
+      const showDesk = document.getElementById('toggle-desk').checked;
+      if (showDesk && gamingDesk) {
+        const pcAnchor = gamingDesk.getObjectByName('Anchor_PC_Tower');
+        if (pcAnchor) return pcAnchor.position.clone();
+      }
+      return new THREE.Vector3(0, 0, 0);
+    }
+
+    function getMonitorOffset() {
+      const showDesk = document.getElementById('toggle-desk').checked;
+      if (showDesk && gamingDesk) {
+        const monAnchor = gamingDesk.getObjectByName('Anchor_Monitor');
+        if (monAnchor) return monAnchor.position.clone();
+      }
+      return new THREE.Vector3(-0.35, 0, -0.10);
+    }
+
+    function getKeyboardOffset() {
+      const showDesk = document.getElementById('toggle-desk').checked;
+      if (showDesk && gamingDesk) {
+        const kbAnchor = gamingDesk.getObjectByName('Anchor_Keyboard');
+        if (kbAnchor) return kbAnchor.position.clone();
+      }
+      return new THREE.Vector3(-0.35, 0, 0.22);
+    }
+
+    function getMouseOffset() {
+      const showDesk = document.getElementById('toggle-desk').checked;
+      if (showDesk && gamingDesk) {
+        const mouseAnchor = gamingDesk.getObjectByName('Anchor_Mouse');
+        if (mouseAnchor) return mouseAnchor.position.clone();
+      }
+      return new THREE.Vector3(-0.08, 0, 0.23);
+    }
+
+    function buildPC() {
+      if (gamingDesk) scene.remove(gamingDesk);
+      if (rogMonitor) scene.remove(rogMonitor);
+      if (k65Keyboard) scene.remove(k65Keyboard);
+      if (g502Mouse) scene.remove(g502Mouse);
+      if (pcCase) scene.remove(pcCase);
+      spinningRotors = [];
+      cpuCooler = null;
+      nv3Ssd = null;
+      psu = null;
+      cableSet = null;
+      rearIO = null;
+
+      // 0a. Ergonomic Standing Gaming Desk
+      gamingDesk = window.createGamingDesk({ color: currentColor });
+      scene.add(gamingDesk);
+
+      // 0b. ASUS ROG Swift OLED Monitor
+      rogMonitor = window.createROGOledMonitor({ color: currentColor });
+      rogMonitor.position.copy(getMonitorOffset());
+      scene.add(rogMonitor);
+
+      // 0c. Corsair K65 Plus Wireless 75% RGB Keyboard
+      k65Keyboard = window.createCorsairK65Keyboard({ color: currentColor });
+      k65Keyboard.position.copy(getKeyboardOffset());
+      scene.add(k65Keyboard);
+
+      // 0d. Logitech G502 HERO Gaming Mouse
+      g502Mouse = window.createLogitechG502Mouse({ color: currentColor });
+      g502Mouse.position.copy(getMouseOffset());
+      scene.add(g502Mouse);
+
+      // 0e. NZXT H9 Flow PC Case
+      pcCase = window.createNZXTH9Flow({ color: currentColor });
+      pcCase.position.copy(getCaseOffset());
+      scene.add(pcCase);
+
+      // 1. Motherboard
+      const moboAnchor = pcCase.getObjectByName('Anchor_Motherboard');
+      if (moboAnchor) {
+        motherboard = window.createAM5Motherboard();
+        motherboard.position.set(0.002, 0.056, -0.055);
+        moboAnchor.add(motherboard);
+
+        // 2. CPU & AMD Wraith Stealth Cooler
+        const cpuAnchor = motherboard.getObjectByName('Anchor_CPU_Socket');
+        if (cpuAnchor) {
+          cpu = window.createAMDRyzen8000({ model: 'RYZEN 7 8700G' });
+          cpu.position.set(-0.001, 0, 0);
+          cpuAnchor.add(cpu);
+
+          cpuCooler = window.createAMDWraithStealth();
+          cpuCooler.rotation.z = -Math.PI / 2;
+          cpuCooler.rotation.x = Math.PI / 2;
+          cpuCooler.position.set(0.005, 0, 0);
+          cpuAnchor.add(cpuCooler);
+        }
+
+        // 2b. Kingston NV3 500GB PCIe 4.0 M.2 SSD
+        const m2Anchor = motherboard.getObjectByName('Anchor_M2_Slot') || motherboard;
+        nv3Ssd = window.createKingstonNV3SSD({ capacity: '500GB' });
+        if (m2Anchor === motherboard) {
+          nv3Ssd.position.set(0.0045, -0.005, -0.015);
+        } else {
+          nv3Ssd.position.set(0.0025, 0, 0);
+        }
+        m2Anchor.add(nv3Ssd);
+
+        // 3. RAM (Master + Clone)
+        const ramAnchor = motherboard.getObjectByName('Anchor_RAM_Slots');
+        if (ramAnchor) {
+          ramKitGroup = new THREE.Group();
+          masterRamStick = window.createCorsairVengeanceDDR5({ color: currentColor });
+          [-0.0065, 0.0065].forEach((offsetZ, idx) => {
+            const stick = idx === 0 ? masterRamStick : masterRamStick.clone();
+            stick.position.set(0.003, 0, offsetZ);
+            ramKitGroup.add(stick);
+          });
+          ramAnchor.add(ramKitGroup);
+        }
+
+        // 4. PNY GeForce RTX 5090
+        const pcieAnchor = motherboard.getObjectByName('Anchor_PCIe_Slot') || motherboard;
+        gpu = window.createPNYRtx5090();
+        if (pcieAnchor === motherboard) {
+          gpu.position.set(0.008, -0.025, -0.120);
+        } else {
+          gpu.position.set(0.004, -0.004, 0.002);
+        }
+        pcieAnchor.add(gpu);
+
+        if (gpu.userData.fanRotors) {
+          gpu.userData.fanRotors.forEach((r) => {
+            r.userData.axis = 'y';
+            spinningRotors.push(r);
+          });
+        }
+      }
+
+      // 4b. MSI MPG A1000GS PCIE5 II Power Supply
+      psu = window.createMSIMPGA1000GS();
+      psu.rotation.y = 0;
+      psu.position.set(-0.088, 0.145, -0.168);
+      pcCase.add(psu);
+
+      // 4c. Rear-Chamber PSU Cables
+      if (psu && motherboard && gpu) {
+        cableSet = buildConnectedPSUCables(currentColor, psu, motherboard, gpu);
+        pcCase.add(cableSet.group);
+      }
+
+      // 4d. Rear I/O Output Shield Plate
+      rearIO = window.createRearIOShield();
+      rearIO.position.set(-0.022, 0.342, -0.244);
+      pcCase.add(rearIO);
+
+      // 5. Corsair RS120 ARGB Fans (Master + 6 Clones)
+      fansGroup = new THREE.Group();
+      masterFan = window.createCorsairRS120ARGB({ color: currentColor });
+      let cloneIndex = 0;
+
+      const addClonedFan = (pos, rot) => {
+        const fan = cloneIndex === 0 ? masterFan : masterFan.clone();
+        cloneIndex++;
+        fan.position.set(pos[0], pos[1], pos[2]);
+        fan.rotation.set(rot[0], rot[1], rot[2]);
+        fansGroup.add(fan);
+
+        const rotor = fan.getObjectByName('Fan_Rotor');
+        if (rotor) {
+          rotor.userData.axis = 'z';
+          spinningRotors.push(rotor);
+        }
+      };
+
+      addClonedFan([0.072, 0.342, -0.228], [0, 0, 0]);
+      [0.165, 0.287, 0.409].forEach((fy) => {
+        addClonedFan([-0.032, fy, 0.138], [0, Math.PI / 2 - 0.32, 0]);
+      });
+      [-0.122, 0.000, 0.122].forEach((fz) => {
+        addClonedFan([0.038, 0.042, fz], [-Math.PI / 2, 0, 0]);
+      });
+      pcCase.add(fansGroup);
+
+      // Visualize Case Anchors
+      const anchorsGroup = pcCase.getObjectByName('Component_Anchors');
+      if (anchorsGroup) {
+        anchorsGroup.children.forEach((anchor) => {
+          const dot = new THREE.Mesh(
+            new THREE.SphereGeometry(0.006, 16, 16),
+            new THREE.MeshBasicMaterial({ color: 0x00f5d4 })
+          );
+          anchor.add(dot);
+        });
+      }
+
+      syncAllPartsRGB();
+      applyToggleStates();
+    }
+
+    function syncAllPartsRGB(rainbowHue = 0.55) {
+      const activeColor = new THREE.Color();
+      if (rgbMode === 'rainbow') activeColor.setHSL(rainbowHue % 1, 0.95, 0.58);
+      else activeColor.set(rgbHex);
+
+      if (pcCase && typeof pcCase.setRGB === 'function') pcCase.setRGB(activeColor, rgbMode);
+      if (rogMonitor && typeof rogMonitor.setRGB === 'function') rogMonitor.setRGB(activeColor, rgbMode);
+      if (k65Keyboard && typeof k65Keyboard.setRGB === 'function') k65Keyboard.setRGB(activeColor, rgbMode, rainbowHue);
+      if (g502Mouse && typeof g502Mouse.setRGB === 'function') g502Mouse.setRGB(activeColor, rgbMode);
+      if (masterFan && typeof masterFan.setRGB === 'function') masterFan.setRGB(activeColor, rgbMode);
+      if (masterRamStick && typeof masterRamStick.setRGB === 'function') masterRamStick.setRGB(activeColor, rgbMode);
+      if (gpu && typeof gpu.setRGB === 'function') gpu.setRGB(activeColor, rgbMode);
+    }
+
+    function applyToggleStates() {
+      if (!pcCase) return;
+      const showMouse = document.getElementById('toggle-mouse').checked;
+      const showKeyboard = document.getElementById('toggle-keyboard').checked;
+      const showMonitor = document.getElementById('toggle-monitor').checked;
+      const showDesk = document.getElementById('toggle-desk').checked;
+      const showGlass = document.getElementById('toggle-glass').checked;
+      const showAnchors = document.getElementById('toggle-anchors').checked;
+      const showMobo = document.getElementById('toggle-mobo').checked;
+      const showCpu = document.getElementById('toggle-cpu').checked;
+      const showCooler = document.getElementById('toggle-cooler').checked;
+      const showSsd = document.getElementById('toggle-ssd').checked;
+      const showRam = document.getElementById('toggle-ram').checked;
+      const showGpu = document.getElementById('toggle-gpu').checked;
+      const showPsu = document.getElementById('toggle-psu').checked;
+      const showCables = document.getElementById('toggle-cables').checked;
+      const showIO = document.getElementById('toggle-io').checked;
+      const showFans = document.getElementById('toggle-fans').checked;
+
+      if (gamingDesk) gamingDesk.visible = showDesk;
+      if (rogMonitor) {
+        rogMonitor.visible = showMonitor;
+        rogMonitor.position.copy(getMonitorOffset());
+      }
+      if (k65Keyboard) {
+        k65Keyboard.visible = showKeyboard;
+        k65Keyboard.position.copy(getKeyboardOffset());
+      }
+      if (g502Mouse) {
+        g502Mouse.visible = showMouse;
+        g502Mouse.position.copy(getMouseOffset());
+      }
+      pcCase.position.copy(getCaseOffset());
+
+      const frontGlass = pcCase.getObjectByName('Front_Tempered_Glass');
+      const leftGlass = pcCase.getObjectByName('Left_Tempered_Glass');
+      if (frontGlass) frontGlass.visible = showGlass;
+      if (leftGlass) leftGlass.visible = showGlass;
+
+      if (motherboard) motherboard.visible = showMobo;
+      if (cpu) cpu.visible = showMobo && showCpu;
+      if (cpuCooler) cpuCooler.visible = showMobo && showCpu && showCooler;
+      if (nv3Ssd) nv3Ssd.visible = showMobo && showSsd;
+      if (ramKitGroup) ramKitGroup.visible = showMobo && showRam;
+      if (gpu) gpu.visible = showMobo && showGpu;
+      if (psu) psu.visible = showPsu;
+      if (rearIO) rearIO.visible = showMobo && showIO;
+      if (fansGroup) fansGroup.visible = showFans;
+
+      if (cableSet) {
+        cableSet.group.visible = showCables && showPsu;
+        cableSet.atx24Cable.visible = showCables && showPsu && showMobo;
+        cableSet.cpuEpsCable.visible = showCables && showPsu && showMobo;
+        cableSet.gpu12vCable.visible = showCables && showPsu && showMobo && showGpu;
+      }
+
+      const anchorsGroup = pcCase.getObjectByName('Component_Anchors');
+      if (anchorsGroup) {
+        anchorsGroup.children.forEach((a) => {
+          a.children.forEach((child) => {
+            if (child.geometry && child.geometry.type === 'SphereGeometry') {
+              child.visible = showAnchors;
+            }
+          });
+        });
+      }
+    }
+
+    buildPC();
+
+    document.getElementById('btn-black').onclick = () => {
+      currentColor = 'black';
+      document.getElementById('btn-black').classList.add('active');
+      document.getElementById('btn-white').classList.remove('active');
+      buildPC();
+    };
+    document.getElementById('btn-white').onclick = () => {
+      currentColor = 'white';
+      document.getElementById('btn-white').classList.add('active');
+      document.getElementById('btn-black').classList.remove('active');
+      buildPC();
+    };
+
+    const setRgbMode = (mode, activeId) => {
+      rgbMode = mode;
+      ['rgb-rainbow', 'rgb-solid', 'rgb-off'].forEach((id) => {
+        document.getElementById(id).classList.toggle('active', id === activeId);
+      });
+      syncAllPartsRGB();
+    };
+
+    document.getElementById('rgb-rainbow').onclick = () => setRgbMode('rainbow', 'rgb-rainbow');
+    document.getElementById('rgb-solid').onclick = () => setRgbMode('solid', 'rgb-solid');
+    document.getElementById('rgb-off').onclick = () => setRgbMode('off', 'rgb-off');
+
+    document.querySelectorAll('.swatch').forEach((sw) => {
+      sw.onclick = () => {
+        rgbHex = sw.getAttribute('data-hex');
+        document.getElementById('rgb-picker').value = rgbHex;
+        setRgbMode('solid', 'rgb-solid');
+      };
+    });
+
+    document.getElementById('rgb-picker').oninput = (e) => {
+      rgbHex = e.target.value;
+      setRgbMode('solid', 'rgb-solid');
+    };
+
+    document.getElementById('toggle-mouse').onchange = applyToggleStates;
+    document.getElementById('toggle-keyboard').onchange = applyToggleStates;
+    document.getElementById('toggle-monitor').onchange = applyToggleStates;
+    document.getElementById('toggle-desk').onchange = applyToggleStates;
+    document.getElementById('toggle-mobo').onchange = applyToggleStates;
+    document.getElementById('toggle-cpu').onchange = applyToggleStates;
+    document.getElementById('toggle-cooler').onchange = applyToggleStates;
+    document.getElementById('toggle-ssd').onchange = applyToggleStates;
+    document.getElementById('toggle-ram').onchange = applyToggleStates;
+    document.getElementById('toggle-gpu').onchange = applyToggleStates;
+    document.getElementById('toggle-psu').onchange = applyToggleStates;
+    document.getElementById('toggle-cables').onchange = applyToggleStates;
+    document.getElementById('toggle-io').onchange = applyToggleStates;
+    document.getElementById('toggle-fans').onchange = applyToggleStates;
+    document.getElementById('toggle-glass').onchange = applyToggleStates;
+    document.getElementById('toggle-anchors').onchange = applyToggleStates;
+    document.getElementById('toggle-rotate').onchange = (e) => {
+      controls.autoRotate = e.target.checked;
+      controls.autoRotateSpeed = 1.4;
+    };
+
+    const setCameraRelativeToCase = (camOffset, targetOffset) => {
+      const base = getCaseOffset();
+      camera.position.set(base.x + camOffset[0], base.y + camOffset[1], base.z + camOffset[2]);
+      controls.target.set(base.x + targetOffset[0], base.y + targetOffset[1], base.z + targetOffset[2]);
+    };
+
+    document.getElementById('cam-desk').onclick = () => {
+      camera.position.set(0.32, 1.34, 1.65);
+      controls.target.set(0.05, 0.88, 0);
+    };
+    document.getElementById('cam-monitor').onclick = () => {
+      const m = getMonitorOffset();
+      camera.position.set(m.x + 0.08, m.y + 0.34, m.z + 0.88);
+      controls.target.set(m.x, m.y + 0.28, m.z);
+    };
+    document.getElementById('cam-keyboard').onclick = () => {
+      const k = getKeyboardOffset();
+      camera.position.set(k.x + 0.04, k.y + 0.26, k.z + 0.32);
+      controls.target.set(k.x, k.y + 0.01, k.z);
+    };
+    document.getElementById('cam-mouse').onclick = () => {
+      const ms = getMouseOffset();
+      camera.position.set(ms.x - 0.14, ms.y + 0.11, ms.z - 0.16);
+      controls.target.set(ms.x, ms.y + 0.015, ms.z);
+    };
+    document.getElementById('cam-front').onclick = () => setCameraRelativeToCase([0.62, 0.42, 0.68], [0, 0.25, 0]);
+    document.getElementById('cam-mobo').onclick = () => setCameraRelativeToCase([0.30, 0.36, -0.02], [-0.01, 0.34, -0.08]);
+    document.getElementById('cam-gpu').onclick = () => setCameraRelativeToCase([0.36, 0.16, 0.26], [0.02, 0.20, 0.02]);
+    document.getElementById('cam-rear').onclick = () => setCameraRelativeToCase([-0.48, 0.32, -0.42], [-0.06, 0.25, -0.08]);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    let clockHue = 0;
+    let lastTime = performance.now();
+    function animate(now = performance.now()) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - lastTime) / 1000, 0.1);
+      lastTime = now;
+
+      const spinStep = dt * 18.0;
+      for (let i = 0; i < spinningRotors.length; i++) {
+        const rotor = spinningRotors[i];
+        if (rotor.userData.axis === 'y') rotor.rotation.y -= spinStep;
+        else rotor.rotation.z -= spinStep;
+      }
+
+      if (cpuCooler && typeof cpuCooler.update === 'function') {
+        cpuCooler.update(dt);
+      }
+      if (psu && typeof psu.update === 'function') {
+        psu.update(dt);
+      }
+
+      if (rgbMode === 'rainbow') {
+        clockHue = (clockHue + dt * 0.15) % 1;
+        syncAllPartsRGB(clockHue);
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
