@@ -1,6 +1,10 @@
 # Pc-Part-Models — 3D PC & Gaming Studio Builder (Three.js)
 
-A modular, zero-build **3D PC & Gaming Desk Studio** built with **Three.js (`r147`)**. Every hardware component and desk peripheral lives as a standalone JavaScript module inside `PCPARTS/` and can be loaded into any Three.js scene via a single **jsDelivr** `<script>` tag—or run locally straight from `file://` without a bundler or dev server.
+A modular, zero-build **3D PC & Gaming Desk Studio** built with **Three.js (`r147`)**, inspired by **BuildCores**. Every hardware component and desk peripheral is procedurally generated as a standalone JavaScript module inside `PCPARTS/`—meaning zero external `.glb`/`.gltf` model downloads, lightweight instant loading, and full real-time customization.
+
+Load everything into any Three.js scene via a single **jsDelivr** `<script>` tag, download the `PCPARTS/` folder directly for offline/local builds, or run `index.html` straight from `file://` without a bundler or dev server.
+
+> **Work in Progress / Roadmap:** I'm not done adding parts yet! More GPUs, motherboards, cases, coolers, and peripherals are actively planned and will continue to be added to `PCPARTS/` over time.
 
 ---
 
@@ -73,6 +77,39 @@ Include `main.js` from jsDelivr in any HTML file. It automatically loads **Three
 
 ---
 
+## Option 2: Download the Repository & Use `PCPARTS/` Locally
+
+Prefer hosting the files yourself or only need a couple of parts without using the CDN?
+
+1. Click **Code → Download ZIP** on GitHub (or `git clone https://github.com/Shyshypika/Pc-Part-Models.git`).
+2. Copy the **`PCPARTS/`** folder into your own project directory.
+3. Link Three.js `r147` and whichever part `.js` scripts you want directly in your HTML:
+
+```html
+<script src="[https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js](https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js)"></script>
+<script src="./PCPARTS/pny-rtx-5090.js"></script>
+<script src="./PCPARTS/corsair-k65-keyboard.js"></script>
+
+<script>
+  const gpu = window.createPNYRtx5090();
+  scene.add(gpu);
+
+  const keyboard = window.createCorsairK65Keyboard({ color: 'white' });
+  scene.add(keyboard);
+</script>
+```
+
+---
+
+## Key Features & Technical Details
+
+* **100% Procedural Geometry:** Every component—from heatsinks, PCB traces, and fan blades to keycaps, braided cables, and tempered glass panels—is built purely with Three.js primitives and procedural canvas textures. No external 3D asset files or CORS issues on `file://`.
+* **True-to-Scale Dimensions:** Modeled in real-world meters (`1 unit = 1 meter`) so parts fit accurately inside cases and on desks.
+* **Unified RGB Sync & Live Animations:** Supports real-time color switching (`'rainbow'`, `'solid'`, `'off'`), matte black/white colorway variants, spinning case/GPU/CPU/PSU fan rotors, and rear-chamber routed modular PSU cables.
+* **Snap-Fit Mount Anchors:** Built-in `THREE.Object3D` anchor nodes on the desk, case, and motherboard align components automatically.
+
+---
+
 ## Repository Structure
 
 ```text
@@ -99,9 +136,9 @@ Include `main.js` from jsDelivr in any HTML file. It automatically loads **Three
 
 ---
 
-## Mounting Individual Parts in Your Own Code
+## Mounting Individual Parts via `PCStudio`
 
-If you only want specific hardware pieces in your own Three.js scene, wait for `PCStudio.ready()` and call any factory function from `PCStudio.parts`:
+If you load `main.js` and only want specific hardware pieces in your own Three.js scene, wait for `PCStudio.ready()` and call any factory function from `PCStudio.parts`:
 
 ```javascript
 PCStudio.ready().then(({ parts }) => {
@@ -184,3 +221,10 @@ Both the **Gaming Desk** and the **NZXT H9 Flow Case** include named `THREE.Obje
 1. Clone or download the repository.
 2. Double-click `index.html` to open it directly in Chrome, Edge, or Firefox (`file://` protocol supported—no local server required).
 3. Use the left-hand **PC Part Studio** panel to switch between **Matte Black** and **Matte White** builds, sync RGB lighting, toggle individual components, or jump between camera presets (`Desk`, `Screen`, `Keyboard`, `Mouse`, `Case`, `Board & RAM`, `RTX 5090`, `Rear Chamber`).
+
+---
+
+## Inspiration & Credits
+
+* Inspired by **[BuildCores](https://www.buildcores.com/)** and interactive 3D PC building tools.
+* Built with **[Three.js](https://threejs.org/) (`r147`)**.
