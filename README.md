@@ -1,4 +1,4 @@
-# 3D PC & Gaming Studio Builder (Three.js)
+# Pc-Part-Models — 3D PC & Gaming Studio Builder (Three.js)
 
 A modular, zero-build **3D PC & Gaming Desk Studio** built with **Three.js (`r147`)**. Every hardware component and desk peripheral lives as a standalone JavaScript module inside `PCPARTS/` and can be loaded into any Three.js scene via a single **jsDelivr** `<script>` tag—or run locally straight from `file://` without a bundler or dev server.
 
@@ -18,7 +18,7 @@ Include `main.js` from jsDelivr in any HTML file. It automatically loads **Three
     body { margin: 0; overflow: hidden; background: #0d0f13; }
   </style>
   <!-- 1. Load main.js via jsDelivr (automatically loads Three.js + all PCPARTS) -->
-  <script src="[https://cdn.jsdelivr.net/gh/YOUR_USERNAME/YOUR_REPO@main/main.js](https://cdn.jsdelivr.net/gh/YOUR_USERNAME/YOUR_REPO@main/main.js)"></script>
+  <script src="[https://cdn.jsdelivr.net/gh/Shyshypika/Pc-Part-Models@main/main.js](https://cdn.jsdelivr.net/gh/Shyshypika/Pc-Part-Models@main/main.js)"></script>
 </head>
 <body>
   <script>
@@ -69,7 +69,7 @@ Include `main.js` from jsDelivr in any HTML file. It automatically loads **Three
 </html>
 ```
 
-> **Tip for GitHub Releases:** Replace `@main` in the jsDelivr URL with a release tag (e.g. `@v1.0.0`) so updates publish immediately without CDN cache delays.
+> **Tip for GitHub Releases:** Replace `@main` in `https://cdn.jsdelivr.net/gh/Shyshypika/Pc-Part-Models@main/main.js` with a release tag (e.g., `@v1.0.0`) so updates publish immediately without CDN cache delays.
 
 ---
 
@@ -84,7 +84,7 @@ Include `main.js` from jsDelivr in any HTML file. It automatically loads **Three
     ├── rog-oled-monitor.js           # ASUS ROG Swift 27" OLED monitor + V-blade tripod stand
     ├── corsair-k65-keyboard.js       # Corsair K65 Plus Wireless 75% RGB mechanical keyboard
     ├── logitech-g502-mouse.js        # Logitech G502 HERO wired gaming mouse
-    ├── mouse.js                      # Logitech G PRO X2 SUPERSTRIKE wireless mouse (optional)
+    ├── mouse.js                      # Logitech G PRO X2 SUPERSTRIKE wireless mouse
     ├── nzxt-h9-flow.js               # NZXT H9 Flow dual-chamber tempered glass case
     ├── am5-motherboard.js            # ASRock B650M-HDV/M.2 Micro-ATX AM5 motherboard
     ├── amd-ryzen-8000.js             # AMD Ryzen 7 8700G AM5 processor
@@ -125,7 +125,7 @@ PCStudio.ready().then(({ parts }) => {
 | `parts.desk` | `createGamingDesk(opts)` | Motorized standing desk (`1.40m × 0.70m`, `y = 0.74m`) | `{ color: 'black' \| 'white' }` |
 | `parts.monitor` | `createROGOledMonitor(opts)` | ASUS ROG Swift 27" OLED monitor | `{ color: 'black' \| 'white' }` |
 | `parts.keyboard` | `createCorsairK65Keyboard(opts)` | Corsair K65 Plus 75% RGB mechanical keyboard | `{ color: 'black' \| 'white' }` |
-| `parts.mouse` | `createLogitechG502Mouse(opts)` | Logitech G502 HERO gaming mouse | `{ color: 'black' \| 'white' }` |
+| `parts.mouse` | `createProX2Mouse(opts)` / `createLogitechG502Mouse(opts)` | Logitech gaming mouse | `{ color: 'black' \| 'white' }` |
 | `parts.pcCase` | `createNZXTH9Flow(opts)` | NZXT H9 Flow dual-chamber mid-tower case | `{ color: 'black' \| 'white' }` |
 | `parts.motherboard` | `createAM5Motherboard()` | ASRock B650M-HDV/M.2 AM5 motherboard | — |
 | `parts.cpu` | `createAMDRyzen8000(opts)` | AMD Ryzen 8000 series processor | `{ model: 'RYZEN 7 8700G' }` |
