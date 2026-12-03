@@ -4,6 +4,7 @@
 [![jsDelivr](https://data.jsdelivr.com/v1/package/gh/Shyshypika/Pc-Part-Models/badge)](https://www.jsdelivr.com/package/gh/Shyshypika/Pc-Part-Models)
 [![3D Print Ready](https://img.shields.io/badge/Export-Binary%20.STL%20%7C%203D%20Relief%20Legends-0284c7)](#3d-printing--stl-converter-stlhtml)
 [![Zero Build](https://img.shields.io/badge/Build-Zero--Bundler%20%7C%20Vanilla%20JS-10b981)](#quick-start-one-line-jsdelivr-cdn-setup)
+[![100% Open Source](https://img.shields.io/badge/Open_Source-100%25-10b981?logo=opensourceinitiative&logoColor=white)](https://github.com/Shyshypika/Pc-Part-Models)
 
 A modular, zero-build **3D PC & Gaming Desk Studio** built with **Three.js (`r147`)**, inspired by **BuildCores**. Every hardware component, storage drive, UPS unit, and desk peripheral is procedurally generated as a standalone JavaScript module inside `PCPARTS/`—meaning zero external `.glb`/`.gltf` model downloads, lightweight instant loading, full real-time customization, and direct **Binary `.stl` export for 3D printing** (complete with raised 3D keycap letters and texture legends).
 
