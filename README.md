@@ -2,11 +2,12 @@
 
 [![Three.js](https://img.shields.io/badge/Three.js-r147-000000?logo=threedotjs&logoColor=white)](https://threejs.org/)
 [![jsDelivr](https://data.jsdelivr.com/v1/package/gh/Shyshypika/Pc-Part-Models/badge)](https://www.jsdelivr.com/package/gh/Shyshypika/Pc-Part-Models)
+[![3D Print Ready](https://img.shields.io/badge/Export-Binary%20.STL%20%7C%203D%20Relief%20Legends-0284c7)](#3d-printing--stl-converter-stlhtml)
 [![Zero Build](https://img.shields.io/badge/Build-Zero--Bundler%20%7C%20Vanilla%20JS-10b981)](#quick-start-one-line-jsdelivr-cdn-setup)
 
-A modular, zero-build **3D PC & Gaming Desk Studio** built with **Three.js (`r147`)**, inspired by **BuildCores**. Every hardware component, storage drive, UPS unit, and desk peripheral is procedurally generated as a standalone JavaScript module inside `PCPARTS/`—meaning zero external `.glb`/`.gltf` model downloads, lightweight instant loading, and full real-time customization.
+A modular, zero-build **3D PC & Gaming Desk Studio** built with **Three.js (`r147`)**, inspired by **BuildCores**. Every hardware component, storage drive, UPS unit, and desk peripheral is procedurally generated as a standalone JavaScript module inside `PCPARTS/`—meaning zero external `.glb`/`.gltf` model downloads, lightweight instant loading, full real-time customization, and direct **Binary `.stl` export for 3D printing** (complete with raised 3D keycap letters and texture legends).
 
-Load everything into any Three.js scene via a single **jsDelivr** `<script>` tag, scan your local `PCPARTS/` folder directly in the browser, or open `index.html` straight from `file://` without a bundler or dev server.
+Load everything into any Three.js scene via a single **jsDelivr** `<script>` tag, scan your local `PCPARTS/` folder directly in the browser, export slicer-ready `.stl` files via `stl.html`, or open `index.html` straight from `file://` without a bundler or dev server.
 
 > **Work in Progress / Roadmap:** More GPUs, motherboards, cases, coolers, and peripherals are actively planned and will continue to be added to `PCPARTS/` over time.
 
@@ -16,6 +17,7 @@ Load everything into any Three.js scene via a single **jsDelivr** `<script>` tag
 
 - [Quick Start (One-Line jsDelivr CDN Setup)](#quick-start-one-line-jsdelivr-cdn-setup)
 - [Local / Self-Hosted Usage (`PCPARTS/`)](#local--self-hosted-usage-pcparts)
+- [3D Printing & STL Converter (`stl.html`)](#3d-printing--stl-converter-stlhtml)
 - [Key Features](#key-features)
 - [Repository Structure](#repository-structure)
 - [Mounting Individual Parts via `PCStudio`](#mounting-individual-parts-via-pcstudio)
@@ -129,10 +131,21 @@ Prefer hosting the files yourself or only importing a couple of parts without us
 
 ---
 
+## 3D Printing & STL Converter (`stl.html`)
+
+Turn any procedural `PCPARTS/*.js` module into a slicer-ready **Binary `.stl`** file directly in the browser—accessible from the **🧊 Open STL 3D Print Converter** button in `index.html` or by opening `stl.html` directly.
+
+* **Automatic Unit & Axis Conversion:** Scales meter-based models (`1 unit = 1m`) by `1000×` to millimeters (`mm`), converts Three.js `Y-up` coordinates to standard 3D printing `Z-up` orientation, and grounds the base flat on `Z = 0` for Cura, PrusaSlicer, and Bambu Studio.
+* **Texture-to-3D Raised Lettering & Keycap Legends:** Scans procedural `<canvas>` textures mapped onto surfaces (such as every individual keycap on `corsair-k65-keyboard.js`, the LCD readout on `apc-bn1350m2-ups.js`, and branding labels on GPUs/coolers) and extrudes the printed characters upward as solid 3D relief (`0.2 mm – 2.0 mm`) so letters print physically and support dual-color filament swaps.
+* **Live Mesh & Dimension Inspector:** Preview triangle wireframes, toggle tempered glass or unmapped 2D decal planes, choose scale presets (`1000×` real size down to `100×` desktop miniature), and verify exact `X × Y × Z mm` dimensions before downloading.
+
+---
+
 ## Key Features
 
 * **100% Procedural Geometry:** Every component—from heatsinks, PCB traces, and fan blades to keycaps, backlit LCD displays, braided cables, and tempered glass panels—is built purely with Three.js primitives and procedural `<canvas>` textures. No external 3D model files or CORS errors on `file://`.
-* **True-to-Scale Dimensions:** Modeled in real-world meters (`1 unit = 1 meter`) so parts fit accurately inside cases and on desks without clipping.
+* **True-to-Scale Dimensions:** Modeled in real-world meters (`1 unit = 1 meter`) so parts fit accurately inside cases, on desks, and on 3D printer build plates without clipping.
+* **Browser-Based Binary STL Exporter (`stl.html`):** Convert single `.js` part scripts or batch-load the entire `PCPARTS/` folder into `.stl` files with extruded 3D keycap letters and surface legends.
 * **Dynamic Local Folder Scanner & Inspector:** Click **Scan Local PCPARTS Folder** inside `index.html` to auto-discover new `.js` part modules across subfolders, swap components live in the full build, or inspect any single part in isolation.
 * **Interactive Cable Router & Fine-Tuner:** Click **Tune / Plug Cables** in `index.html` to re-route external I/O cables between Rear I/O / GPU ports and desk devices, or nudge individual plug `X` / `Y` / `Z` offsets live.
 * **Unified RGB Sync & Live Animations:** Supports real-time lighting modes (`'rainbow'`, `'solid'`, `'off'`), Matte Black / Matte White colorways, spinning case/GPU/CPU/PSU fan rotors, rear-chamber sleeved PSU ribbons, and desk-clamped external I/O cables.
@@ -143,7 +156,8 @@ Prefer hosting the files yourself or only importing a couple of parts without us
 ## Repository Structure
 
 ```text
-├── index.html                                    # Full interactive studio UI, folder scanner & cable tuner
+├── index.html                                    # Full interactive studio UI, folder scanner, cable tuner & STL link
+├── stl.html                                      # Browser-based PCPART.js -> Binary .STL converter with 3D raised legends
 ├── main.js                                       # All-in-one jsDelivr & local loader + PCStudio API
 ├── README.md                                     # Repository documentation
 └── PCPARTS/
@@ -176,7 +190,7 @@ Prefer hosting the files yourself or only importing a couple of parts without us
         ├── rog-oled-monitor.js                   # ASUS ROG Swift 27" OLED monitor + V-blade tripod stand
         ├── corsair-k65-keyboard.js               # Corsair K65 Plus Wireless 75% RGB mechanical keyboard
         ├── logitech-g502-mouse.js                # Logitech G502 HERO wired gaming mouse
-        ├── rear-io-shield.js                     # Rear motherboard I/O shield plate
+        ├── rear-io-shield.js                     # Rear motherboard I/O port shield plate
         └── apc-bn1350m2-ups.js                   # APC Back-UPS Pro BN1350M2 (1350VA / 810W) UPS
 ```
 
@@ -278,6 +292,7 @@ Both the **Gaming Desk** and the **PC Cases / Motherboards** include named `THRE
 2. Double-click `index.html` to open it directly in Chrome, Edge, Firefox, or Safari (`file://` protocol supported—no local server required).
 3. Use the left-hand **PC Part Studio** panel to:
    * Click **Scan Local PCPARTS Folder** to dynamically load any new `.js` part files.
+   * Click **🧊 Open STL 3D Print Converter** (`stl.html`) to export any part module as a slicer-ready `.stl` file with raised 3D keycap letters and texture legends.
    * Switch between **Full Studio Build** and **Browse by Folder** single-part inspection.
    * Swap cases, motherboards, CPUs, coolers, GPUs, PSUs, SSDs, and RAM stick counts (`1x`, `2x`, `4x`).
    * Toggle **Tune / Plug Cables** to interactively connect or nudge external cables on the desk.
@@ -291,7 +306,7 @@ Want to add a new GPU, case, cooler, or peripheral?
 
 1. Place your standalone module inside the appropriate `PCPARTS/<category>/` folder.
 2. Expose a `window.create<PartName>(options = {})` factory that returns a `THREE.Group` grounded at `y = 0` (`1 unit = 1 meter`).
-3. Optional hooks supported automatically by `index.html` and `main.js`:
+3. Optional hooks supported automatically by `index.html`, `stl.html`, and `main.js`:
    * `group.setRGB = (color, mode, rainbowHue) => { ... }` for system-wide RGB sync.
    * `group.update = (dt) => { ... }` for per-frame animations.
    * `group.userData.fanRotors = [...]` for spinning GPU/cooler fan blades.
