@@ -65,22 +65,17 @@ Include `main.js` from jsDelivr in any HTML file. It automatically loads **Three
     const controls = new THREE.OrbitControls(camera, renderer.domElement);
     controls.target.set(0.05, 0.88, 0);
 
-    // 2. Mount the entire desk, PC tower, peripherals, external HDD, UPS, and cables:
+    // 2. Mount the entire desk, PC tower, peripherals, and cables:
     let setup;
     PCStudio.mountAll(scene, {
       color: 'black',          // 'black' or 'white'
-      pcCase: 'h9',            // 'h9' (NZXT H9 Flow) or 'fractal' (Fractal North)
+      pcCase: 'h9',            // 'h9' (NZXT H9 Flow) or 'north' (Fractal North)
       motherboard: 'amd',      // 'amd' or 'intel'
-      gpu: '5090',             // '5090' or '4060ti'
-      psu: 'msi',              // 'msi' or 'thermaltake'
-      ram: 'royal',            // 'royal' or 'vengeance'
-      ramCount: 2,             // 1, 2, or 4 (auto-clamped to board socket count)
+      fan: 'lianli',           // 'lianli' (UNI FAN SL-Infinity 120) or 'corsair' (RS120 ARGB)
+      mouse: 'g502',           // 'g502' or 'prox2'
       desk: true,              // false = spawn PC tower alone at y = 0
       peripherals: true,       // ASUS ROG OLED monitor, Corsair K65 keyboard, Logitech mouse
-      storage: true,           // WD Blue 1.0TB external HDD on desk
-      ups: true,               // APC Back-UPS Pro BN1350M2 on desk
       cables: true,            // rear-chamber sleeved PSU cables
-      externalCables: true,    // desk-routed HDMI, USB 3.2, HDD, and UPS USB-C cables
       position: [0, 0, 0]
     }).then((result) => {
       setup = result;
@@ -118,15 +113,15 @@ Prefer hosting the files yourself or only importing a couple of parts without us
 ```html
 <script src="[https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js](https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js)"></script>
 <script src="./PCPARTS/Gpu/pny-rtx-5090.js"></script>
-<script src="./PCPARTS/Misc/apc-bn1350m2-ups.js"></script>
+<script src="./PCPARTS/cooling/lian-li-uni-fan-sl-infinity.js"></script>
 
 <script>
   const gpu = window.createPNYRtx5090();
   scene.add(gpu);
 
-  const ups = window.createAPCBN1350M2UPS({ color: 'black' });
-  ups.position.set(0.3, 0, 0);
-  scene.add(ups);
+  const fan = window.createLianLiUniFanSlInfinity({ color: 'black' });
+  fan.position.set(0.25, 0.1, 0);
+  scene.add(fan);
 </script>
 ```
 
@@ -144,7 +139,7 @@ Turn any procedural `PCPARTS/*.js` module into a slicer-ready **Binary `.stl`** 
 
 ## Key Features
 
-* **100% Procedural Geometry:** Every component—from heatsinks, PCB traces, and fan blades to keycaps, backlit LCD displays, braided cables, and tempered glass panels—is built purely with Three.js primitives and procedural `<canvas>` textures. No external 3D model files or CORS errors on `file://`.
+* **100% Procedural Geometry:** Every component—from heatsinks, PCB traces, and swept fan blades to keycaps, backlit LCD displays, braided cables, and tempered glass panels—is built purely with Three.js primitives and procedural `<canvas>` textures. No external 3D model files or CORS errors on `file://`.
 * **True-to-Scale Dimensions:** Modeled in real-world meters (`1 unit = 1 meter`) so parts fit accurately inside cases, on desks, and on 3D printer build plates without clipping.
 * **Browser-Based Binary STL Exporter (`stl.html`):** Convert single `.js` part scripts or batch-load the entire `PCPARTS/` folder into `.stl` files with extruded 3D keycap letters and surface legends.
 * **Dynamic Local Folder Scanner & Inspector:** Click **Scan Local PCPARTS Folder** inside `index.html` to auto-discover new `.js` part modules across subfolders, swap components live in the full build, or inspect any single part in isolation.
@@ -171,10 +166,13 @@ Turn any procedural `PCPARTS/*.js` module into a slicer-ready **Binary `.stl`** 
     ├── cooling/
     │   ├── amd-wraith-stealth.js                 # AMD Wraith Stealth low-profile CPU cooler
     │   ├── intel-stock-cooler.js                 # Intel Laminar RM1 stock CPU cooler
-    │   └── corsair-rs120-argb.js                 # Corsair RS120 ARGB 120mm PWM fan
+    │   ├── corsair-rs120-argb.js                 # Corsair RS120 ARGB 120mm PWM fan
+    │   └── lian-li-uni-fan-sl-infinity.js        # Lian Li UNI FAN SL-Infinity 120mm ARGB fan (swept blades & infinity mirrors)
     ├── cpu/
     │   ├── amd-ryzen-8000.js                     # AMD Ryzen 7 8700G AM5 processor
-    │   └── intel-core-i9.js                      # Intel Core i9-14900K LGA1700 processor
+    │   ├── intel-core-i9.js                      # Intel Core i9-14900K LGA1700 processor
+    │   ├── intel-core-i7.js                      # Intel Core i7 LGA1700 processor
+    │   └── intel-core-lga1200.js                 # Intel Core LGA1200 processor
     ├── Gpu/
     │   ├── pny-rtx-5090.js                       # PNY GeForce RTX 5090 32GB triple-fan GPU
     │   └── nvidia-rtx-4060-ti-fe.js              # NVIDIA GeForce RTX 4060 Ti Founders Edition GPU
@@ -209,10 +207,11 @@ PCStudio.ready().then(({ parts }) => {
   gpu.setRGB(new THREE.Color('#10b981'), 'solid');
   scene.add(gpu);
 
-  // Spawn an APC Back-UPS Pro 1350 unit
-  const ups = parts.ups({ color: 'black' });
-  ups.position.set(0.35, 0, 0);
-  scene.add(ups);
+  // Spawn a Lian Li UNI FAN SL-Infinity 120
+  const fan = parts.lianLiFan({ color: 'white' });
+  fan.position.set(0.25, 0.1, 0);
+  fan.setRGB(new THREE.Color('#38bdf8'), 'rainbow');
+  scene.add(fan);
 });
 ```
 
@@ -222,19 +221,22 @@ PCStudio.ready().then(({ parts }) => {
 | :--- | :--- | :--- | :--- | :--- |
 | `Mobo/` | `parts.motherboard` / `parts.amdMobo` | `createAM5Motherboard(opts)` | ASRock B650M-HDV/M.2 AM5 motherboard | `{ color: 'black' \| 'white' }` |
 | `Mobo/` | `parts.intelMobo` | `createIntelMotherboard(opts)` | Intel LGA1700 4-slot DDR5 motherboard | `{ color: 'black' \| 'white' }` |
-| `case/` | `parts.pcCase` / `parts.h9Case` | `createNZXTH9Flow(opts)` | NZXT H9 Flow dual-chamber mid-tower case | `{ color: 'black' \| 'white' }` |
+| `case/` | `parts.pcCase` / `parts.nzxtH9Flow` | `createNZXTH9Flow(opts)` | NZXT H9 Flow dual-chamber mid-tower case | `{ color: 'black' \| 'white' }` |
 | `case/` | `parts.fractalNorth` | `createFractalNorth(opts)` | Fractal Design North mid-tower case | `{ color: 'black' \| 'white' }` |
 | `cooling/` | `parts.cooler` / `parts.amdCooler` | `createAMDWraithStealth(opts)` | AMD Wraith Stealth CPU air cooler | `{ color: 'black' \| 'white' }` |
 | `cooling/` | `parts.intelCooler` | `createIntelStockCooler(opts)` | Intel Laminar RM1 stock air cooler | `{ color: 'black' \| 'white' }` |
-| `cooling/` | `parts.fan` | `createCorsairRS120ARGB(opts)` | Corsair RS120 ARGB 120mm fan | `{ color: 'black' \| 'white' }` |
+| `cooling/` | `parts.fan` / `parts.lianLiFan` | `createLianLiUniFanSlInfinity(opts)` | Lian Li UNI FAN SL-Infinity 120mm ARGB fan | `{ color: 'black' \| 'white' }` |
+| `cooling/` | `parts.corsairFan` | `createCorsairRS120ARGB(opts)` | Corsair RS120 ARGB 120mm fan | `{ color: 'black' \| 'white' }` |
 | `cpu/` | `parts.cpu` / `parts.amdCpu` | `createAMDRyzen8000(opts)` | AMD Ryzen 8000 series processor | `{ model: 'RYZEN 7 8700G' }` |
-| `cpu/` | `parts.intelCpu` | `createIntelCoreI9(opts)` | Intel Core i9-14900K processor | `{ model: 'CORE i9-14900K' }` |
+| `cpu/` | `parts.intelCoreI9` | `createIntelCoreI9(opts)` | Intel Core i9-14900K processor | `{ model: 'CORE i9-14900K' }` |
+| `cpu/` | `parts.intelCoreI7` | `createIntelCoreI7(opts)` | Intel Core i7 processor | `{ color: 'black' \| 'white' }` |
+| `cpu/` | `parts.intelCoreLga1200` | `createIntelCoreLga1200(opts)` | Intel Core LGA1200 processor | `{ color: 'black' \| 'white' }` |
 | `Gpu/` | `parts.gpu` / `parts.rtx5090` | `createPNYRtx5090(opts)` | PNY GeForce RTX 5090 32GB triple-fan GPU | `{ color: 'black' \| 'white' }` |
 | `Gpu/` | `parts.rtx4060Ti` | `createNvidiaRtx4060TiFE(opts)` | NVIDIA GeForce RTX 4060 Ti Founders Edition | `{ color: 'black' \| 'white' }` |
 | `powersupply/` | `parts.psu` / `parts.msiPsu` | `createMSIMPGA1000GS(opts)` | MSI MPG A1000GS 1000W modular PSU | `{ color: 'black' \| 'white' }` |
 | `powersupply/` | `parts.thermaltakePsu` | `createThermaltakeSmart500W(opts)` | Thermaltake Smart 500W ATX PSU | `{ color: 'black' \| 'white' }` |
-| `RAM-Memory/` | `parts.ram` / `parts.royalRam` | `createTridentZ5RoyalDDR5(opts)` | G.Skill Trident Z5 Royal DDR5 stick | `{ color: 'black' \| 'white' }` |
-| `RAM-Memory/` | `parts.vengeanceRam` | `createCorsairVengeanceDDR5(opts)` | Corsair VENGEANCE RGB DDR5 stick | `{ color: 'black' \| 'white' }` |
+| `RAM-Memory/` | `parts.ram` / `parts.tridentZ5Ram` | `createTridentZ5RoyalDDR5(opts)` | G.Skill Trident Z5 Royal DDR5 stick | `{ color: 'black' \| 'white' }` |
+| `RAM-Memory/` | `parts.corsairRam` | `createCorsairVengeanceDDR5(opts)` | Corsair VENGEANCE RGB DDR5 stick | `{ color: 'black' \| 'white' }` |
 | `RAM-Memory/` | `parts.ssd` | `createKingstonNV3SSD(opts)` | Kingston NV3 PCIe 4.0 M.2 2280 NVMe SSD | `{ capacity: '500GB' }` |
 | `RAM-Memory/` | `parts.hdd` | `createWDBlueHDD(opts)` | Western Digital WD Blue 1.0TB 3.5" HDD | `{ capacity: '1.0TB' }` |
 | `Misc/` | `parts.desk` | `createGamingDesk(opts)` | Motorized standing desk (`1.40m × 0.70m`) | `{ color: 'black' \| 'white' }` |
@@ -295,7 +297,7 @@ Both the **Gaming Desk** and the **PC Cases / Motherboards** include named `THRE
    * Click **Scan Local PCPARTS Folder** to dynamically load any new `.js` part files.
    * Click **🧊 Open STL 3D Print Converter** (`stl.html`) to export any part module as a slicer-ready `.stl` file with raised 3D keycap letters and texture legends.
    * Switch between **Full Studio Build** and **Browse by Folder** single-part inspection.
-   * Swap cases, motherboards, CPUs, coolers, GPUs, PSUs, SSDs, and RAM stick counts (`1x`, `2x`, `4x`).
+   * Swap cases, motherboards, CPUs, coolers, case fans, GPUs, PSUs, SSDs, and RAM stick counts (`1x`, `2x`, `4x`).
    * Toggle **Tune / Plug Cables** to interactively connect or nudge external cables on the desk.
    * Jump between camera presets (`Desk`, `Screen`, `Keyboard`, `Mouse`, `UPS`, `Case`, `Board & RAM`, `GPU`, `Rear I/O & HDD`).
 
