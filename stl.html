@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PCPART.js → STL Converter (Raised 3D Keycap & Texture Legends)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      overflow: hidden;
+      background: radial-gradient(circle at 60% 45%, #1e2430 0%, #0b0e14 100%);
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #e4e7ec;
+    }
+    #panel {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      width: 355px;
+      max-height: calc(100vh - 32px);
+      overflow-y: auto;
+      background: rgba(15, 19, 26, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 16px;
+      z-index: 10;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7);
+    }
+    h1 {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: #fff;
+      margin-bottom: 3px;
+    }
+    p.sub {
+      font-size: 11px;
+      color: #98a2b3;
+      margin-bottom: 12px;
+      line-height: 1.35;
+    }
+    .group { margin-bottom: 13px; }
+    label.lbl {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #98a2b3;
+      margin-bottom: 5px;
+    }
+    .file-btn {
+      display: block;
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: #0e7490;
+      border: 1px solid #22d3ee;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      margin-bottom: 6px;
+      transition: background 0.15s ease;
+    }
+    .file-btn:hover { background: #0891b2; }
+    .file-btn.secondary {
+      background: #1d222b;
+      border-color: rgba(255, 255, 255, 0.18);
+      color: #e4e7ec;
+    }
+    .file-btn.secondary:hover { background: #29303d; }
+    select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: #1d222b;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      outline: none;
+    }
+    select:focus { border-color: #38bdf8; }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 0;
+      font-size: 11.5px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: #38bdf8;
+      cursor: pointer;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #38bdf8;
+      cursor: pointer;
+    }
+    .slider-hdr {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      color: #98a2b3;
+      margin-top: 6px;
+      margin-bottom: 2px;
+    }
+    .slider-val { color: #38bdf8; font-family: monospace; }
+    .relief-box {
+      background: rgba(56, 189, 248, 0.09);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 9px;
+      padding: 10px;
+    }
+    .stats-box {
+      background: rgba(14, 116, 144, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 8px;
+      padding: 9px;
+      font-size: 11px;
+      line-height: 1.45;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #bae6fd;
+    }
+    .export-btn {
+      width: 100%;
+      padding: 11px;
+      border-radius: 9px;
+      border: none;
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+    .export-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .export-btn:disabled {
+      background: #334155;
+      color: #94a3b8;
+      box-shadow: none;
+      cursor: not-allowed;
+      transform: none;
+    }
+    #status {
+      margin-top: 8px;
+      font-size: 11px;
+      color: #6ce9a6;
+      line-height: 1.35;
+    }
+    .hidden { display: none !important; }
+  </style>
+
+  <!-- Three.js r147 -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+</head>
+<body>
+  <div id="panel">
+    <h1>PCPART.js → STL Converter</h1>
+    <p class="sub">Extrudes 2D keycap letters, icons, and printed texture labels into raised 3D relief for 3D printing.</p>
+
+    <div class="group">
+      <label class="lbl">1. Load Part Script(s)</label>
+      <label for="single-file" class="file-btn">📄 Open Single Part (.js)</label>
+      <input type="file" id="single-file" accept=".js" class="hidden" />
+
+      <label for="folder-files" class="file-btn secondary">📂 Load Entire PCPARTS Folder</label>
+      <input type="file" id="folder-files" webkitdirectory directory multiple class="hidden" />
+    </div>
+
+    <div class="group">
+      <label class="lbl">2. Active Part Factory</label>
+      <select id="part-select" disabled>
+        <option value="">-- Load a .js part file first --</option>
+      </select>
+    </div>
+
+    <!-- Texture-to-3D Relief Section -->
+    <div class="group relief-box">
+      <div class="toggle-row" style="border-top:none; padding-top:0;">
+        <span style="font-weight:700; color:#38bdf8;">🔤 Raise Printed Letters in 3D</span>
+        <input type="checkbox" id="opt-raise-legends" checked />
+      </div>
+      <p style="font-size:10.5px; color:#98a2b3; margin-bottom:6px; line-height:1.35;">
+        Scans keycap &amp; surface textures and extrudes the printed characters upward so they print in 3D.
+      </p>
+
+      <div class="slider-hdr"><span>Raised Letter Height</span><span class="slider-val" id="val-height">0.6 mm</span></div>
+      <input type="range" id="relief-height" min="0.2" max="2.0" step="0.1" value="0.6" />
+
+      <div class="slider-hdr"><span>Letter Contrast Threshold</span><span class="slider-val" id="val-thresh">45</span></div>
+      <input type="range" id="relief-thresh" min="15" max="140" step="5" value="45" />
+
+      <div class="slider-hdr"><span>Scan Resolution per Surface</span><span class="slider-val" id="val-res">64 px</span></div>
+      <input type="range" id="relief-res" min="32" max="112" step="16" value="64" />
+    </div>
+
+    <div class="group">
+      <label class="lbl">3. Slicer &amp; Geometry Options</label>
+      <select id="scale-select">
+        <option value="1000" selected>1000× (Real Size: Meters → mm)</option>
+        <option value="500">500× (50% Half Scale in mm)</option>
+        <option value="250">250× (25% Quarter Scale in mm)</option>
+        <option value="100">100× (10% Miniature Desk Toy)</option>
+      </select>
+
+      <div class="toggle-row" style="margin-top:6px;">
+        <span>Convert Y-Up to Slicer Z-Up</span>
+        <input type="checkbox" id="opt-zup" checked />
+      </div>
+      <div class="toggle-row">
+        <span>Skip Unmapped 2D Sticker Planes</span>
+        <input type="checkbox" id="opt-skip-planes" checked />
+      </div>
+      <div class="toggle-row">
+        <span>Skip Tempered Glass Panels</span>
+        <input type="checkbox" id="opt-skip-glass" />
+      </div>
+      <div class="toggle-row">
+        <span>Show Triangle Wireframe</span>
+        <input type="checkbox" id="opt-wireframe" />
+      </div>
+    </div>
+
+    <div class="group">
+      <label class="lbl">4. Mesh Inspection</label>
+      <div class="stats-box" id="mesh-stats">No part loaded yet.</div>
+    </div>
+
+    <button class="export-btn" id="btn-export" disabled>⬇ Download Binary .STL</button>
+    <div id="status">Ready. Open corsair-k65-keyboard.js or any part file.</div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. THREE.JS PREVIEW VIEWPORT
+    // =========================================================================
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.005, 20);
+    camera.position.set(0.25, 0.28, 0.30);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.shadowMap.enabled = true;
+    document.body.appendChild(renderer.domElement);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.55;
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 2.2);
+    dirLight.position.set(1.2, 2.5, 1.5);
+    dirLight.castShadow = true;
+    scene.add(dirLight);
+
+    const backLight = new THREE.DirectionalLight(0x93c5fd, 1.0);
+    backLight.position.set(-1.5, 1.2, -1.5);
+    scene.add(backLight);
+
+    const grid = new THREE.GridHelper(0.45, 22, 0x38bdf8, 0x263042);
+    scene.add(grid);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+
+    const previewGroup = new THREE.Group();
+    const raisedLegendsPreviewGroup = new THREE.Group();
+    scene.add(previewGroup, raisedLegendsPreviewGroup);
+
+    const loadedFactories = new Map();
+    let activePartRoot = null;
+    let activeFileName = 'pcpart';
+    const texturePixelCache = new WeakMap();
+
+    // =========================================================================
+    // 2. TEXTURE-TO-3D RELIEF EXTRACTOR (EXTRUDES KEYCAP & DECAL LETTERS)
+    // =========================================================================
+    function getTextureImageData(texture) {
+      if (!texture || !texture.image) return null;
+      if (texturePixelCache.has(texture)) return texturePixelCache.get(texture);
+
+      const img = texture.image;
+      const w = img.width || img.videoWidth;
+      const h = img.height || img.videoHeight;
+      if (!w || !h) return null;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+
+      let data;
+      try {
+        data = ctx.getImageData(0, 0, w, h);
+      } catch (e) {
+        return null;
+      }
+      texturePixelCache.set(texture, data);
+      return data;
+    }
+
+    /**
+     * Finds the top-facing (+Y in world space) textured surface of a mesh
+     * (such as a keycap top face, decal plane, or LCD face), samples its UV-mapped
+     * texture pixels, detects printed letters via luminance contrast against the
+     * background color, and builds watertight 3D extruded letter geometry.
+     */
+    function extractRaisedLettersForMesh(mesh, options = {}) {
+      const geom = mesh.geometry;
+      if (!geom || !geom.attributes || !geom.attributes.position || !geom.attributes.uv) return null;
+
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      const posAttr = geom.attributes.position;
+      const uvAttr = geom.attributes.uv;
+      const indexAttr = geom.index;
+      const groups = geom.groups && geom.groups.length > 0
+        ? geom.groups
+        : [{ start: 0, count: indexAttr ? indexAttr.count : posAttr.count, materialIndex: 0 }];
+
+      const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3();
+      const uvA = new THREE.Vector2(), uvB = new THREE.Vector2(), uvC = new THREE.Vector2();
+      const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), faceNorm = new THREE.Vector3();
+
+      // Collect upward-facing (+Y) textured triangles grouped by materialIndex
+      const topFacesByMat = new Map();
+
+      for (const grp of groups) {
+        const mat = mats[grp.materialIndex || 0];
+        if (!mat || !mat.map) continue;
+
+        const triStart = Math.floor(grp.start / 3);
+        const triEnd = Math.floor((grp.start + grp.count) / 3);
+
+        for (let t = triStart; t < triEnd; t++) {
+          const i0 = indexAttr ? indexAttr.getX(t * 3) : t * 3;
+          const i1 = indexAttr ? indexAttr.getX(t * 3 + 1) : t * 3 + 1;
+          const i2 = indexAttr ? indexAttr.getX(t * 3 + 2) : t * 3 + 2;
+
+          vA.fromBufferAttribute(posAttr, i0).applyMatrix4(mesh.matrixWorld);
+          vB.fromBufferAttribute(posAttr, i1).applyMatrix4(mesh.matrixWorld);
+          vC.fromBufferAttribute(posAttr, i2).applyMatrix4(mesh.matrixWorld);
+
+          e1.subVectors(vB, vA);
+          e2.subVectors(vC, vA);
+          faceNorm.crossVectors(e1, e2);
+          if (faceNorm.lengthSq() < 1e-22) continue;
+          faceNorm.normalize();
+
+          // Check if face points upward (+Y)
+          if (faceNorm.y > 0.72) {
+            uvA.fromBufferAttribute(uvAttr, i0);
+            uvB.fromBufferAttribute(uvAttr, i1);
+            uvC.fromBufferAttribute(uvAttr, i2);
+
+            if (!topFacesByMat.has(mat)) topFacesByMat.set(mat, []);
+            topFacesByMat.get(mat).push({
+              pA: vA.clone(), pB: vB.clone(), pC: vC.clone(),
+              uvA: uvA.clone(), uvB: uvB.clone(), uvC: uvC.clone(),
+            });
+          }
+        }
+      }
+
+      if (topFacesByMat.size === 0) return null;
+
+      const reliefHeightM = (options.reliefHeightMm || 0.6) / 1000;
+      const contrastThresh = options.contrastThresh || 45;
+      const scanRes = options.scanRes || 64;
+
+      const outPositions = [];
+      const pushQuad = (a, b, c, d) => {
+        outPositions.push(
+          a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2],
+          a[0], a[1], a[2], c[0], c[1], c[2], d[0], d[1], d[2]
+        );
+      };
+
+      let extractedCount = 0;
+
+      for (const [mat, tris] of topFacesByMat.entries()) {
+        const imgData = getTextureImageData(mat.map);
+        if (!imgData) continue;
+
+        // Compute world XZ bounds of this top surface
+        let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+        for (const t of tris) {
+          for (const p of [t.pA, t.pB, t.pC]) {
+            if (p.x < minX) minX = p.x;
+            if (p.x > maxX) maxX = p.x;
+            if (p.z < minZ) minZ = p.z;
+            if (p.z > maxZ) maxZ = p.z;
+          }
+        }
+
+        const spanX = maxX - minX;
+        const spanZ = maxZ - minZ;
+        if (spanX < 0.002 || spanZ < 0.002) continue;
+
+        const aspect = spanX / spanZ;
+        const gridW = aspect >= 1 ? scanRes : Math.max(12, Math.round(scanRes * aspect));
+        const gridH = aspect >= 1 ? Math.max(12, Math.round(scanRes / aspect)) : scanRes;
+
+        const lumGrid = new Float32Array(gridW * gridH);
+        const yGrid = new Float32Array(gridW * gridH);
+        const validGrid = new Uint8Array(gridW * gridH);
+
+        const cellW = spanX / gridW;
+        const cellH = spanZ / gridH;
+        const texW = imgData.width;
+        const texH = imgData.height;
+        const pixels = imgData.data;
+
+        // Sample texture luminance & exact surface Y height at every grid cell via barycentric XZ coords
+        const lums = [];
+        for (let gz = 0; gz < gridH; gz++) {
+          const wz = minZ + (gz + 0.5) * cellH;
+          for (let gx = 0; gx < gridW; gx++) {
+            const wx = minX + (gx + 0.5) * cellW;
+
+            for (const t of tris) {
+              const denom = (t.pB.z - t.pC.z) * (t.pA.x - t.pC.x) + (t.pC.x - t.pB.x) * (t.pA.z - t.pC.z);
+              if (Math.abs(denom) < 1e-16) continue;
+              const w1 = ((t.pB.z - t.pC.z) * (wx - t.pC.x) + (t.pC.x - t.pB.x) * (wz - t.pC.z)) / denom;
+              const w2 = ((t.pC.z - t.pA.z) * (wx - t.pC.x) + (t.pA.x - t.pC.x) * (wz - t.pC.z)) / denom;
+              const w3 = 1 - w1 - w2;
+
+              if (w1 >= -0.001 && w2 >= -0.001 && w3 >= -0.001) {
+                const wy = w1 * t.pA.y + w2 * t.pB.y + w3 * t.pC.y;
+                const u = w1 * t.uvA.x + w2 * t.uvB.x + w3 * t.uvC.x;
+                const v = w1 * t.uvA.y + w2 * t.uvB.y + w3 * t.uvC.y;
+
+                // Three.js CanvasTexture has flipY = true by default
+                const uWrapped = ((u % 1) + 1) % 1;
+                const vWrapped = ((v % 1) + 1) % 1;
+                const px = Math.min(texW - 1, Math.floor(uWrapped * texW));
+                const py = Math.min(texH - 1, Math.floor((mat.map.flipY ? 1 - vWrapped : vWrapped) * texH));
+
+                const idx4 = (py * texW + px) * 4;
+                const alpha = pixels[idx4 + 3];
+                if (alpha < 40) break;
+
+                const lum = 0.299 * pixels[idx4] + 0.587 * pixels[idx4 + 1] + 0.114 * pixels[idx4 + 2];
+                const cellIdx = gz * gridW + gx;
+                lumGrid[cellIdx] = lum;
+                yGrid[cellIdx] = wy;
+                validGrid[cellIdx] = 1;
+                lums.push(lum);
+                break;
+              }
+            }
+          }
+        }
+
+        if (lums.length < 16) continue;
+
+        // Median luminance represents the keycap/housing background color
+        lums.sort((a, b) => a - b);
+        const bgLum = lums[Math.floor(lums.length * 0.5)];
+
+        // Mark pixels that stand out from the keycap background (bright legends on dark keys, or dark legends on white keys)
+        const activeMask = new Uint8Array(gridW * gridH);
+        let activePixels = 0;
+        for (let i = 0; i < gridW * gridH; i++) {
+          if (!validGrid[i]) continue;
+          if (Math.abs(lumGrid[i] - bgLum) >= contrastThresh) {
+            activeMask[i] = 1;
+            activePixels++;
+          }
+        }
+
+        // Skip if empty or if >55% of the face triggered (noise)
+        if (activePixels === 0 || activePixels > lums.length * 0.55) continue;
+
+        const isActive = (x, z) => {
+          if (x < 0 || x >= gridW || z < 0 || z >= gridH) return false;
+          return activeMask[z * gridW + x] === 1;
+        };
+
+        // Extrude raised 3D geometry for every letter stroke cell
+        for (let gz = 0; gz < gridH; gz++) {
+          let gx = 0;
+          while (gx < gridW) {
+            if (!isActive(gx, gz)) {
+              gx++;
+              continue;
+            }
+            let gxEnd = gx;
+            let avgY = yGrid[gz * gridW + gx];
+            let runCount = 1;
+            while (gxEnd + 1 < gridW && isActive(gxEnd + 1, gz)) {
+              gxEnd++;
+              avgY += yGrid[gz * gridW + gxEnd];
+              runCount++;
+            }
+            avgY /= runCount;
+
+            const x0 = minX + gx * cellW;
+            const x1 = minX + (gxEnd + 1) * cellW;
+            const z0 = minZ + gz * cellH;
+            const z1 = minZ + (gz + 1) * cellH;
+
+            // Embed slightly (-0.08mm) into the keycap top so the slicer fuses it solidly
+            const yBot = avgY - 0.00008;
+            const yTop = avgY + reliefHeightM;
+
+            // Top cap (+Y)
+            pushQuad([x0, yTop, z1], [x1, yTop, z1], [x1, yTop, z0], [x0, yTop, z0]);
+            // Bottom cap (-Y)
+            pushQuad([x0, yBot, z0], [x1, yBot, z0], [x1, yBot, z1], [x0, yBot, z1]);
+            // Left wall (-X)
+            pushQuad([x0, yBot, z0], [x0, yBot, z1], [x0, yTop, z1], [x0, yTop, z0]);
+            // Right wall (+X)
+            pushQuad([x1, yBot, z1], [x1, yBot, z0], [x1, yTop, z0], [x1, yTop, z1]);
+
+            // North/South perimeter walls
+            for (let px = gx; px <= gxEnd; px++) {
+              const sx0 = minX + px * cellW;
+              const sx1 = minX + (px + 1) * cellW;
+              if (!isActive(px, gz - 1)) {
+                pushQuad([sx1, yBot, z0], [sx0, yBot, z0], [sx0, yTop, z0], [sx1, yTop, z0]);
+              }
+              if (!isActive(px, gz + 1)) {
+                pushQuad([sx0, yBot, z1], [sx1, yBot, z1], [sx1, yTop, z1], [sx0, yTop, z1]);
+              }
+            }
+
+            extractedCount++;
+            gx = gxEnd + 1;
+          }
+        }
+      }
+
+      if (outPositions.length === 0) return null;
+
+      const outGeom = new THREE.BufferGeometry();
+      outGeom.setAttribute('position', new THREE.Float32BufferAttribute(outPositions, 3));
+      outGeom.computeVertexNormals();
+      return { geometry: outGeom, strokeSegments: extractedCount };
+    }
+
+    // =========================================================================
+    // 3. BINARY STL SERIALIZER (INCLUDES BASE PART + RAISED 3D TEXT LEGENDS)
+    // =========================================================================
+    function buildBinarySTLFromGroup(rootObj, options = {}) {
+      const scaleFactor = options.scale || 1000;
+      const zUp = options.zUp !== false;
+      const skipPlanes = options.skipPlanes !== false;
+      const skipGlass = Boolean(options.skipGlass);
+      const raiseLegends = options.raiseLegends !== false;
+
+      rootObj.updateMatrixWorld(true);
+
+      const includedMeshes = [];
+      const raisedReliefMeshes = [];
+      const worldBox = new THREE.Box3();
+      let surfacesWithLetters = 0;
+
+      rootObj.traverse((node) => {
+        if (!node.isMesh || !node.visible || !node.geometry) return;
+
+        const isPlane = node.geometry.type === 'PlaneGeometry';
+        const mats = Array.isArray(node.material) ? node.material : [node.material];
+        const hasTexture = mats.some((m) => m && m.map);
+
+        // Extract raised 3D letters from any textured surface (keycaps, LCD decals, badges)
+        if (raiseLegends && hasTexture) {
+          const relief = extractRaisedLettersForMesh(node, {
+            reliefHeightMm: options.reliefHeightMm,
+            contrastThresh: options.contrastThresh,
+            scanRes: options.scanRes,
+          });
+          if (relief) {
+            const reliefMesh = new THREE.Mesh(relief.geometry);
+            reliefMesh.updateMatrixWorld(true);
+            raisedReliefMeshes.push(reliefMesh);
+            worldBox.expandByObject(reliefMesh);
+            surfacesWithLetters++;
+          }
+        }
+
+        // Skip zero-thickness 2D decal planes in the solid base mesh
+        if (skipPlanes && isPlane) return;
+
+        if (skipGlass) {
+          const isGlassName = /glass/i.test(node.name || '');
+          const isTransparent = mats.some((m) => m && m.transparent && m.opacity < 0.85);
+          if (isGlassName || isTransparent) return;
+        }
+
+        includedMeshes.push(node);
+        worldBox.expandByObject(node);
+      });
+
+      if (includedMeshes.length === 0 || worldBox.isEmpty()) {
+        throw new Error('No printable 3D meshes found in this part.');
+      }
+
+      const center = worldBox.getCenter(new THREE.Vector3());
+      const minY = worldBox.min.y;
+
+      const toSlicerCoords = (v) => {
+        const cx = (v.x - center.x) * scaleFactor;
+        const cy = (v.y - minY) * scaleFactor;
+        const cz = (v.z - center.z) * scaleFactor;
+        return zUp ? new THREE.Vector3(cx, -cz, cy) : new THREE.Vector3(cx, cy, cz);
+      };
+
+      const allExportMeshes = [...includedMeshes, ...raisedReliefMeshes];
+      const triangles = [];
+      const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3();
+      const edge1 = new THREE.Vector3(), edge2 = new THREE.Vector3(), normal = new THREE.Vector3();
+
+      for (const mesh of allExportMeshes) {
+        const geom = mesh.geometry;
+        const posAttr = geom.attributes.position;
+        if (!posAttr) continue;
+
+        const indexAttr = geom.index;
+        const matrixWorld = mesh.matrixWorld;
+        const flipWinding = matrixWorld.determinant() < 0;
+        const triCount = indexAttr ? indexAttr.count / 3 : posAttr.count / 3;
+
+        for (let i = 0; i < triCount; i++) {
+          let i0 = indexAttr ? indexAttr.getX(i * 3) : i * 3;
+          let i1 = indexAttr ? indexAttr.getX(i * 3 + 1) : i * 3 + 1;
+          let i2 = indexAttr ? indexAttr.getX(i * 3 + 2) : i * 3 + 2;
+          if (flipWinding) [i1, i2] = [i2, i1];
+
+          vA.fromBufferAttribute(posAttr, i0).applyMatrix4(matrixWorld);
+          vB.fromBufferAttribute(posAttr, i1).applyMatrix4(matrixWorld);
+          vC.fromBufferAttribute(posAttr, i2).applyMatrix4(matrixWorld);
+
+          const pA = toSlicerCoords(vA);
+          const pB = toSlicerCoords(vB);
+          const pC = toSlicerCoords(vC);
+
+          edge1.subVectors(pB, pA);
+          edge2.subVectors(pC, pA);
+          normal.crossVectors(edge1, edge2);
+          const len = normal.length();
+          if (len < 1e-10) continue;
+          normal.divideScalar(len);
+
+          triangles.push({ normal: normal.clone(), pA, pB, pC });
+        }
+      }
+
+      const totalBytes = 84 + triangles.length * 50;
+      const buffer = new ArrayBuffer(totalBytes);
+      const view = new DataView(buffer);
+
+      const headerText = 'Binary STL with Raised 3D Legends generated by PCPART.js Converter';
+      for (let i = 0; i < 80; i++) {
+        view.setUint8(i, i < headerText.length ? headerText.charCodeAt(i) : 0);
+      }
+      view.setUint32(80, triangles.length, true);
+
+      let offset = 84;
+      for (let i = 0; i < triangles.length; i++) {
+        const { normal: n, pA, pB, pC } = triangles[i];
+        for (const vec of [n, pA, pB, pC]) {
+          view.setFloat32(offset, vec.x, true); offset += 4;
+          view.setFloat32(offset, vec.y, true); offset += 4;
+          view.setFloat32(offset, vec.z, true); offset += 4;
+        }
+        view.setUint16(offset, 0, true); offset += 2;
+      }
+
+      const finalSize = new THREE.Vector3();
+      worldBox.getSize(finalSize);
+      const printSize = zUp
+        ? new THREE.Vector3(finalSize.x * scaleFactor, finalSize.z * scaleFactor, finalSize.y * scaleFactor)
+        : finalSize.clone().multiplyScalar(scaleFactor);
+
+      return {
+        buffer,
+        triangleCount: triangles.length,
+        meshCount: includedMeshes.length,
+        surfacesWithLetters,
+        raisedReliefMeshes,
+        printSize,
+      };
+    }
+
+    // =========================================================================
+    // 4. LOAD .JS FILES & LIVE PREVIEW
+    // =========================================================================
+    async function ingestScriptFiles(fileList) {
+      const jsFiles = Array.from(fileList).filter((f) => f.name.toLowerCase().endsWith('.js'));
+      if (!jsFiles.length) return;
+
+      let lastLoadedFn = null;
+      for (const file of jsFiles) {
+        const code = await file.text();
+        const beforeKeys = new Set(
+          Object.keys(window).filter((k) => k.startsWith('create') && typeof window[k] === 'function')
+        );
+
+        const script = document.createElement('script');
+        script.textContent = code;
+        document.head.appendChild(script);
+        document.head.removeChild(script);
+
+        let foundFn = null;
+        for (const k of Object.keys(window)) {
+          if (k.startsWith('create') && typeof window[k] === 'function' && !beforeKeys.has(k)) {
+            foundFn = k;
+            break;
+          }
+        }
+        if (!foundFn) {
+          const match = code.match(/(?:global|window)\.(create[A-Za-z0-9_]+)\s*=/);
+          if (match && typeof window[match[1]] === 'function') {
+            foundFn = match[1];
+          }
+        }
+
+        if (foundFn) {
+          loadedFactories.set(foundFn, { fnName: foundFn, fileName: file.name });
+          lastLoadedFn = foundFn;
+        }
+      }
+
+      const sel = document.getElementById('part-select');
+      sel.innerHTML = '';
+      sel.disabled = loadedFactories.size === 0;
+
+      Array.from(loadedFactories.values()).forEach((item) => {
+        const opt = document.createElement('option');
+        opt.value = item.fnName;
+        opt.textContent = `${item.fileName} (${item.fnName})`;
+        sel.appendChild(opt);
+      });
+
+      if (lastLoadedFn) {
+        sel.value = lastLoadedFn;
+        renderSelectedPart();
+      }
+    }
+
+    function renderSelectedPart() {
+      const fnName = document.getElementById('part-select').value;
+      const meta = loadedFactories.get(fnName);
+      if (!meta || typeof window[fnName] !== 'function') return;
+
+      while (previewGroup.children.length > 0) {
+        previewGroup.remove(previewGroup.children[0]);
+      }
+
+      activeFileName = meta.fileName.replace(/\.js$/i, '');
+      activePartRoot = window[fnName]({ color: 'black' });
+      previewGroup.add(activePartRoot);
+
+      activePartRoot.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(activePartRoot);
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+
+      activePartRoot.position.x -= center.x;
+      activePartRoot.position.z -= center.z;
+      activePartRoot.position.y -= box.min.y;
+
+      const maxDim = Math.max(size.x, size.y, size.z, 0.05);
+      controls.target.set(0, size.y * 0.55, 0);
+      camera.position.set(maxDim * 0.85, size.y * 0.55 + maxDim * 1.15, maxDim * 1.05);
+
+      updatePreviewStats();
+      document.getElementById('btn-export').disabled = false;
+    }
+
+    function getExportOptions() {
+      const reliefHeightMm = parseFloat(document.getElementById('relief-height').value) || 0.6;
+      const contrastThresh = parseInt(document.getElementById('relief-thresh').value, 10) || 45;
+      const scanRes = parseInt(document.getElementById('relief-res').value, 10) || 64;
+
+      document.getElementById('val-height').textContent = `${reliefHeightMm.toFixed(1)} mm`;
+      document.getElementById('val-thresh').textContent = `${contrastThresh}`;
+      document.getElementById('val-res').textContent = `${scanRes} px`;
+
+      return {
+        scale: parseFloat(document.getElementById('scale-select').value) || 1000,
+        zUp: document.getElementById('opt-zup').checked,
+        skipPlanes: document.getElementById('opt-skip-planes').checked,
+        skipGlass: document.getElementById('opt-skip-glass').checked,
+        raiseLegends: document.getElementById('opt-raise-legends').checked,
+        reliefHeightMm,
+        contrastThresh,
+        scanRes,
+      };
+    }
+
+    function updatePreviewStats() {
+      if (!activePartRoot) return;
+      const opts = getExportOptions();
+      const showWireframe = document.getElementById('opt-wireframe').checked;
+
+      activePartRoot.traverse((node) => {
+        if (!node.isMesh) return;
+        const mats = Array.isArray(node.material) ? node.material : [node.material];
+        mats.forEach((m) => { if (m) m.wireframe = showWireframe; });
+
+        let hidden = false;
+        if (opts.skipPlanes && node.geometry && node.geometry.type === 'PlaneGeometry') hidden = true;
+        if (opts.skipGlass) {
+          const isGlassName = /glass/i.test(node.name || '');
+          const isTransparent = mats.some((m) => m && m.transparent && m.opacity < 0.85);
+          if (isGlassName || isTransparent) hidden = true;
+        }
+        node.visible = !hidden;
+      });
+
+      while (raisedLegendsPreviewGroup.children.length > 0) {
+        raisedLegendsPreviewGroup.remove(raisedLegendsPreviewGroup.children[0]);
+      }
+
+      try {
+        const info = buildBinarySTLFromGroup(activePartRoot, opts);
+
+        // Highlight the raised 3D letters in bright cyan in the preview viewport
+        const legendMat = new THREE.MeshStandardMaterial({
+          color: 0x38bdf8,
+          emissive: 0x0369a1,
+          emissiveIntensity: 0.35,
+          roughness: 0.3,
+          wireframe: showWireframe,
+        });
+        for (const rMesh of info.raisedReliefMeshes) {
+          rMesh.material = legendMat;
+          raisedLegendsPreviewGroup.add(rMesh);
+        }
+
+        document.getElementById('mesh-stats').innerHTML =
+          `Base Meshes:       <b>${info.meshCount}</b><br>` +
+          `Keycaps/Labels:    <b>${info.surfacesWithLetters} raised</b><br>` +
+          `Total Triangles:   <b>${info.triangleCount.toLocaleString()}</b><br>` +
+          `Print Size (X):    <b>${info.printSize.x.toFixed(1)} mm</b><br>` +
+          `Print Size (Y):    <b>${info.printSize.y.toFixed(1)} mm</b><br>` +
+          `Print Size (Z):    <b>${info.printSize.z.toFixed(1)} mm</b>`;
+
+        document.getElementById('status').textContent =
+          `Ready to export ${activeFileName}.stl (${info.surfacesWithLetters} surfaces with raised 3D text)`;
+      } catch (err) {
+        document.getElementById('mesh-stats').textContent = err.message;
+      }
+    }
+
+    // =========================================================================
+    // 5. EVENT LISTENERS & DOWNLOAD
+    // =========================================================================
+    document.getElementById('single-file').addEventListener('change', (e) => ingestScriptFiles(e.target.files));
+    document.getElementById('folder-files').addEventListener('change', (e) => ingestScriptFiles(e.target.files));
+    document.getElementById('part-select').addEventListener('change', renderSelectedPart);
+
+    ['scale-select', 'opt-zup', 'opt-skip-planes', 'opt-skip-glass', 'opt-wireframe', 'opt-raise-legends'].forEach((id) => {
+      document.getElementById(id).addEventListener('change', updatePreviewStats);
+    });
+
+    ['relief-height', 'relief-thresh', 'relief-res'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', updatePreviewStats);
+    });
+
+    document.getElementById('btn-export').addEventListener('click', () => {
+      if (!activePartRoot) return;
+      const opts = getExportOptions();
+      const result = buildBinarySTLFromGroup(activePartRoot, opts);
+
+      const blob = new Blob([result.buffer], { type: 'application/octet-stream' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${activeFileName}-${opts.scale}x.stl`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      document.getElementById('status').textContent =
+        `Exported ${activeFileName}-${opts.scale}x.stl with ${result.surfacesWithLetters} raised 3D labels!`;
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
