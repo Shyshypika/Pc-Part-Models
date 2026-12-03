@@ -101,6 +101,29 @@
       font-size: 12px;
     }
     .scan-btn:hover { background: #0891b2; }
+    .stl-link-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 9px 12px;
+      margin-top: 7px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #0e7490 0%, #0284c7 100%);
+      border: 1px solid #38bdf8;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      transition: filter 0.15s ease, transform 0.12s ease;
+    }
+    .stl-link-btn:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
     .rgb-swatches {
       display: flex;
       align-items: center;
@@ -239,11 +262,14 @@
     <h1>PC Part Studio</h1>
     <p class="sub">Auto-Scanning Folder Browser & Builder</p>
 
-    <!-- Local Folder Scanner -->
+    <!-- Local Folder Scanner & STL Converter -->
     <div class="control-group">
-      <label>Local File Library</label>
+      <label>Local File Library &amp; 3D Print</label>
       <label for="folder-picker" class="scan-btn">📂 Scan Local PCPARTS Folder</label>
       <input type="file" id="folder-picker" webkitdirectory directory multiple class="hidden" />
+      <a href="stl.html" class="stl-link-btn" title="Open 3D Print STL Converter">
+        🧊 Open STL 3D Print Converter
+      </a>
     </div>
 
     <!-- View Mode: Full Build vs Folder Part Browser -->
