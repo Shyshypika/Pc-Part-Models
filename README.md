@@ -1,16 +1,34 @@
 # Pc-Part-Models — 3D PC & Gaming Studio Builder (Three.js)
 
-A modular, zero-build **3D PC & Gaming Desk Studio** built with **Three.js (`r147`)**, inspired by **BuildCores**. Every hardware component and desk peripheral is procedurally generated as a standalone JavaScript module inside `PCPARTS/`—meaning zero external `.glb`/`.gltf` model downloads, lightweight instant loading, and full real-time customization.
+[![Three.js](https://img.shields.io/badge/Three.js-r147-000000?logo=threedotjs&logoColor=white)](https://threejs.org/)
+[![jsDelivr](https://data.jsdelivr.com/v1/package/gh/Shyshypika/Pc-Part-Models/badge)](https://www.jsdelivr.com/package/gh/Shyshypika/Pc-Part-Models)
+[![Zero Build](https://img.shields.io/badge/Build-Zero--Bundler%20%7C%20Vanilla%20JS-10b981)](#quick-start-one-line-jsdelivr-cdn-setup)
 
-Load everything into any Three.js scene via a single **jsDelivr** `<script>` tag, download the `PCPARTS/` folder directly for offline/local builds, or run `index.html` straight from `file://` without a bundler or dev server.
+A modular, zero-build **3D PC & Gaming Desk Studio** built with **Three.js (`r147`)**, inspired by **BuildCores**. Every hardware component, storage drive, UPS unit, and desk peripheral is procedurally generated as a standalone JavaScript module inside `PCPARTS/`—meaning zero external `.glb`/`.gltf` model downloads, lightweight instant loading, and full real-time customization.
 
-> **Work in Progress / Roadmap:** I'm not done adding parts yet! More GPUs, motherboards, cases, coolers, and peripherals are actively planned and will continue to be added to `PCPARTS/` over time.
+Load everything into any Three.js scene via a single **jsDelivr** `<script>` tag, scan your local `PCPARTS/` folder directly in the browser, or open `index.html` straight from `file://` without a bundler or dev server.
+
+> **Work in Progress / Roadmap:** More GPUs, motherboards, cases, coolers, and peripherals are actively planned and will continue to be added to `PCPARTS/` over time.
+
+---
+
+## Table of Contents
+
+- [Quick Start (One-Line jsDelivr CDN Setup)](#quick-start-one-line-jsdelivr-cdn-setup)
+- [Local / Self-Hosted Usage (`PCPARTS/`)](#local--self-hosted-usage-pcparts)
+- [Key Features](#key-features)
+- [Repository Structure](#repository-structure)
+- [Mounting Individual Parts via `PCStudio`](#mounting-individual-parts-via-pcstudio)
+- [RGB Lighting & Animation API](#rgb-lighting--animation-api)
+- [Built-In Mount Anchors](#built-in-mount-anchors)
+- [Running `index.html` Locally](#running-indexhtml-locally)
+- [Contributing New Parts](#contributing-new-parts)
 
 ---
 
 ## Quick Start (One-Line jsDelivr CDN Setup)
 
-Include `main.js` from jsDelivr in any HTML file. It automatically loads **Three.js `r147`** (`OrbitControls` + `RoomEnvironment`), fetches every part module inside `PCPARTS/`, and exposes the `PCStudio` API.
+Include `main.js` from jsDelivr in any HTML file. It automatically loads **Three.js `r147`** (`OrbitControls` + `RoomEnvironment`), fetches every part module inside `PCPARTS/`, and exposes the global `PCStudio` API.
 
 ```html
 <!DOCTYPE html>
@@ -44,13 +62,22 @@ Include `main.js` from jsDelivr in any HTML file. It automatically loads **Three
     const controls = new THREE.OrbitControls(camera, renderer.domElement);
     controls.target.set(0.05, 0.88, 0);
 
-    // 2. Mount the entire desk, PC tower, monitor, keyboard, and mouse in one line:
+    // 2. Mount the entire desk, PC tower, peripherals, external HDD, UPS, and cables:
     let setup;
     PCStudio.mountAll(scene, {
-      color: 'black',       // 'black' or 'white'
-      desk: true,           // false = spawn PC tower alone at y = 0
-      peripherals: true,    // ASUS ROG OLED monitor, Corsair K65 keyboard, Logitech mouse
-      cables: true,         // rear-chamber sleeved PSU cables
+      color: 'black',          // 'black' or 'white'
+      pcCase: 'h9',            // 'h9' (NZXT H9 Flow) or 'fractal' (Fractal North)
+      motherboard: 'amd',      // 'amd' or 'intel'
+      gpu: '5090',             // '5090' or '4060ti'
+      psu: 'msi',              // 'msi' or 'thermaltake'
+      ram: 'royal',            // 'royal' or 'vengeance'
+      ramCount: 2,             // 1, 2, or 4 (auto-clamped to board socket count)
+      desk: true,              // false = spawn PC tower alone at y = 0
+      peripherals: true,       // ASUS ROG OLED monitor, Corsair K65 keyboard, Logitech mouse
+      storage: true,           // WD Blue 1.0TB external HDD on desk
+      ups: true,               // APC Back-UPS Pro BN1350M2 on desk
+      cables: true,            // rear-chamber sleeved PSU cables
+      externalCables: true,    // desk-routed HDMI, USB 3.2, HDD, and UPS USB-C cables
       position: [0, 0, 0]
     }).then((result) => {
       setup = result;
@@ -73,72 +100,91 @@ Include `main.js` from jsDelivr in any HTML file. It automatically loads **Three
 </html>
 ```
 
-> **Tip for GitHub Releases:** Replace `@main` in `https://cdn.jsdelivr.net/gh/Shyshypika/Pc-Part-Models@main/main.js` with a release tag (e.g., `@v1.0.0`) so updates publish immediately without CDN cache delays.
+> **CDN Versioning Tip:** Replace `@main` in `https://cdn.jsdelivr.net/gh/Shyshypika/Pc-Part-Models@main/main.js` with a GitHub release tag or commit hash (e.g., `@v1.0.0`) to pin versions and avoid CDN cache delays.
 
 ---
 
-## Option 2: Download the Repository & Use `PCPARTS/` Locally
+## Local / Self-Hosted Usage (`PCPARTS/`)
 
-Prefer hosting the files yourself or only need a couple of parts without using the CDN?
+Prefer hosting the files yourself or only importing a couple of parts without using `main.js`?
 
-1. Click **Code → Download ZIP** on GitHub (or `git clone https://github.com/Shyshypika/Pc-Part-Models.git`).
-2. Copy the **`PCPARTS/`** folder into your own project directory.
-3. Link Three.js `r147` and whichever part `.js` scripts you want directly in your HTML:
+1. Click **Code → Download ZIP** on GitHub (or run `git clone https://github.com/Shyshypika/Pc-Part-Models.git`).
+2. Copy the **`PCPARTS/`** folder into your project directory.
+3. Load Three.js `r147` and whichever part `.js` scripts you need directly in HTML:
 
 ```html
 <script src="[https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js](https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js)"></script>
-<script src="./PCPARTS/pny-rtx-5090.js"></script>
-<script src="./PCPARTS/corsair-k65-keyboard.js"></script>
+<script src="./PCPARTS/Gpu/pny-rtx-5090.js"></script>
+<script src="./PCPARTS/Misc/apc-bn1350m2-ups.js"></script>
 
 <script>
   const gpu = window.createPNYRtx5090();
   scene.add(gpu);
 
-  const keyboard = window.createCorsairK65Keyboard({ color: 'white' });
-  scene.add(keyboard);
+  const ups = window.createAPCBN1350M2UPS({ color: 'black' });
+  ups.position.set(0.3, 0, 0);
+  scene.add(ups);
 </script>
 ```
 
 ---
 
-## Key Features & Technical Details
+## Key Features
 
-* **100% Procedural Geometry:** Every component—from heatsinks, PCB traces, and fan blades to keycaps, braided cables, and tempered glass panels—is built purely with Three.js primitives and procedural canvas textures. No external 3D asset files or CORS issues on `file://`.
-* **True-to-Scale Dimensions:** Modeled in real-world meters (`1 unit = 1 meter`) so parts fit accurately inside cases and on desks.
-* **Unified RGB Sync & Live Animations:** Supports real-time color switching (`'rainbow'`, `'solid'`, `'off'`), matte black/white colorway variants, spinning case/GPU/CPU/PSU fan rotors, and rear-chamber routed modular PSU cables.
-* **Snap-Fit Mount Anchors:** Built-in `THREE.Object3D` anchor nodes on the desk, case, and motherboard align components automatically.
+* **100% Procedural Geometry:** Every component—from heatsinks, PCB traces, and fan blades to keycaps, backlit LCD displays, braided cables, and tempered glass panels—is built purely with Three.js primitives and procedural `<canvas>` textures. No external 3D model files or CORS errors on `file://`.
+* **True-to-Scale Dimensions:** Modeled in real-world meters (`1 unit = 1 meter`) so parts fit accurately inside cases and on desks without clipping.
+* **Dynamic Local Folder Scanner & Inspector:** Click **Scan Local PCPARTS Folder** inside `index.html` to auto-discover new `.js` part modules across subfolders, swap components live in the full build, or inspect any single part in isolation.
+* **Interactive Cable Router & Fine-Tuner:** Click **Tune / Plug Cables** in `index.html` to re-route external I/O cables between Rear I/O / GPU ports and desk devices, or nudge individual plug `X` / `Y` / `Z` offsets live.
+* **Unified RGB Sync & Live Animations:** Supports real-time lighting modes (`'rainbow'`, `'solid'`, `'off'`), Matte Black / Matte White colorways, spinning case/GPU/CPU/PSU fan rotors, rear-chamber sleeved PSU ribbons, and desk-clamped external I/O cables.
+* **Snap-Fit Mount Anchors:** Built-in `THREE.Object3D` anchor nodes on the desk, case, and motherboard align components automatically and detect 2-slot vs. 4-slot motherboard DIMM layouts.
 
 ---
 
 ## Repository Structure
 
 ```text
-├── index.html                        # Full interactive studio showcase UI
-├── main.js                           # All-in-one jsDelivr & local loader + PCStudio API
-├── README.md                         # Documentation
+├── index.html                                    # Full interactive studio UI, folder scanner & cable tuner
+├── main.js                                       # All-in-one jsDelivr & local loader + PCStudio API
+├── README.md                                     # Repository documentation
 └── PCPARTS/
-    ├── gaming-desk.js                # Motorized ergonomic standing desk + surface anchors
-    ├── rog-oled-monitor.js           # ASUS ROG Swift 27" OLED monitor + V-blade tripod stand
-    ├── corsair-k65-keyboard.js       # Corsair K65 Plus Wireless 75% RGB mechanical keyboard
-    ├── logitech-g502-mouse.js        # Logitech G502 HERO wired gaming mouse
-    ├── mouse.js                      # Logitech G PRO X2 SUPERSTRIKE wireless mouse
-    ├── nzxt-h9-flow.js               # NZXT H9 Flow dual-chamber tempered glass case
-    ├── am5-motherboard.js            # ASRock B650M-HDV/M.2 Micro-ATX AM5 motherboard
-    ├── amd-ryzen-8000.js             # AMD Ryzen 7 8700G AM5 processor
-    ├── amd-wraith-stealth.js         # AMD Wraith Stealth low-profile CPU cooler
-    ├── kingston-nv3-ssd.js           # Kingston NV3 500GB PCIe 4.0 NVMe M.2 SSD
-    ├── corsair-vengeance-ddr5.js     # Corsair VENGEANCE RGB 32GB DDR5 memory module
-    ├── corsair-rs120-argb.js         # Corsair RS120 ARGB 120mm PWM fan
-    ├── pny-rtx-5090.js               # PNY GeForce RTX 5090 32GB triple-fan GPU
-    ├── msi-mpg-a1000gs.js            # MSI MPG A1000GS PCIE5 II 1000W modular PSU
-    └── rear-io-shield.js             # Rear motherboard I/O shield plate
+    ├── Mobo/
+    │   ├── am5-motherboard.js                    # ASRock B650M-HDV/M.2 Micro-ATX AM5 motherboard
+    │   └── intel-motherboard.js                  # Intel LGA1700 ATX motherboard (4-slot DDR5)
+    ├── case/
+    │   ├── nzxt-h9-flow.js                       # NZXT H9 Flow dual-chamber tempered glass case
+    │   └── fractal-north.js                      # Fractal Design North mesh/walnut/oak mid-tower case
+    ├── cooling/
+    │   ├── amd-wraith-stealth.js                 # AMD Wraith Stealth low-profile CPU cooler
+    │   ├── intel-stock-cooler.js                 # Intel Laminar RM1 stock CPU cooler
+    │   └── corsair-rs120-argb.js                 # Corsair RS120 ARGB 120mm PWM fan
+    ├── cpu/
+    │   ├── amd-ryzen-8000.js                     # AMD Ryzen 7 8700G AM5 processor
+    │   └── intel-core-i9.js                      # Intel Core i9-14900K LGA1700 processor
+    ├── Gpu/
+    │   ├── pny-rtx-5090.js                       # PNY GeForce RTX 5090 32GB triple-fan GPU
+    │   └── nvidia-rtx-4060-ti-fe.js              # NVIDIA GeForce RTX 4060 Ti Founders Edition GPU
+    ├── powersupply/
+    │   ├── msi-mpg-a1000gs.js                    # MSI MPG A1000GS PCIE5 II 1000W modular PSU
+    │   └── thermaltake-smart-500w.js             # Thermaltake Smart 500W 80+ ATX power supply
+    ├── RAM-Memory/
+    │   ├── trident-z5-royal-ddr5.js              # G.Skill Trident Z5 Royal DDR5 memory module
+    │   ├── corsair-vengeance-ddr5.js             # Corsair VENGEANCE RGB DDR5 memory module
+    │   ├── kingston-nv3-ssd.js                   # Kingston NV3 500GB PCIe 4.0 NVMe M.2 SSD
+    │   └── wd-blue-hdd.js                        # Western Digital WD Blue 1.0TB 3.5" SATA HDD
+    └── Misc/
+        ├── gaming-desk.js                        # Motorized ergonomic standing desk + surface anchors
+        ├── rog-oled-monitor.js                   # ASUS ROG Swift 27" OLED monitor + V-blade tripod stand
+        ├── corsair-k65-keyboard.js               # Corsair K65 Plus Wireless 75% RGB mechanical keyboard
+        ├── logitech-g502-mouse.js                # Logitech G502 HERO wired gaming mouse
+        ├── rear-io-shield.js                     # Rear motherboard I/O shield plate
+        └── apc-bn1350m2-ups.js                   # APC Back-UPS Pro BN1350M2 (1350VA / 810W) UPS
 ```
 
 ---
 
 ## Mounting Individual Parts via `PCStudio`
 
-If you load `main.js` and only want specific hardware pieces in your own Three.js scene, wait for `PCStudio.ready()` and call any factory function from `PCStudio.parts`:
+When using `main.js`, wait for `PCStudio.ready()` and call any factory function from `PCStudio.parts`:
 
 ```javascript
 PCStudio.ready().then(({ parts }) => {
@@ -148,31 +194,40 @@ PCStudio.ready().then(({ parts }) => {
   gpu.setRGB(new THREE.Color('#10b981'), 'solid');
   scene.add(gpu);
 
-  // Spawn a white Corsair K65 Plus 75% keyboard
-  const keyboard = parts.keyboard({ color: 'white' });
-  keyboard.position.set(0, 0, 0.25);
-  scene.add(keyboard);
+  // Spawn an APC Back-UPS Pro 1350 unit
+  const ups = parts.ups({ color: 'black' });
+  ups.position.set(0.35, 0, 0);
+  scene.add(ups);
 });
 ```
 
 ### Available Part Factories (`PCStudio.parts`)
 
-| Key | Window Global | Description | Options |
-| :--- | :--- | :--- | :--- |
-| `parts.desk` | `createGamingDesk(opts)` | Motorized standing desk (`1.40m × 0.70m`, `y = 0.74m`) | `{ color: 'black' \| 'white' }` |
-| `parts.monitor` | `createROGOledMonitor(opts)` | ASUS ROG Swift 27" OLED monitor | `{ color: 'black' \| 'white' }` |
-| `parts.keyboard` | `createCorsairK65Keyboard(opts)` | Corsair K65 Plus 75% RGB mechanical keyboard | `{ color: 'black' \| 'white' }` |
-| `parts.mouse` | `createProX2Mouse(opts)` / `createLogitechG502Mouse(opts)` | Logitech gaming mouse | `{ color: 'black' \| 'white' }` |
-| `parts.pcCase` | `createNZXTH9Flow(opts)` | NZXT H9 Flow dual-chamber mid-tower case | `{ color: 'black' \| 'white' }` |
-| `parts.motherboard` | `createAM5Motherboard()` | ASRock B650M-HDV/M.2 AM5 motherboard | — |
-| `parts.cpu` | `createAMDRyzen8000(opts)` | AMD Ryzen 8000 series processor | `{ model: 'RYZEN 7 8700G' }` |
-| `parts.cooler` | `createAMDWraithStealth()` | AMD Wraith Stealth CPU air cooler | — |
-| `parts.ssd` | `createKingstonNV3SSD(opts)` | Kingston NV3 PCIe 4.0 M.2 2280 NVMe SSD | `{ capacity: '500GB' }` |
-| `parts.ram` | `createCorsairVengeanceDDR5(opts)` | Corsair VENGEANCE RGB DDR5 stick | `{ color: 'black' \| 'white' }` |
-| `parts.fan` | `createCorsairRS120ARGB(opts)` | Corsair RS120 ARGB 120mm fan | `{ color: 'black' \| 'white' }` |
-| `parts.gpu` | `createPNYRtx5090()` | PNY GeForce RTX 5090 32GB triple-fan GPU | — |
-| `parts.psu` | `createMSIMPGA1000GS()` | MSI MPG A1000GS 1000W modular power supply | — |
-| `parts.ioShield` | `createRearIOShield()` | Rear motherboard I/O port shield | — |
+| Folder | Key | Window Global | Description | Options |
+| :--- | :--- | :--- | :--- | :--- |
+| `Mobo/` | `parts.motherboard` / `parts.amdMobo` | `createAM5Motherboard(opts)` | ASRock B650M-HDV/M.2 AM5 motherboard | `{ color: 'black' \| 'white' }` |
+| `Mobo/` | `parts.intelMobo` | `createIntelMotherboard(opts)` | Intel LGA1700 4-slot DDR5 motherboard | `{ color: 'black' \| 'white' }` |
+| `case/` | `parts.pcCase` / `parts.h9Case` | `createNZXTH9Flow(opts)` | NZXT H9 Flow dual-chamber mid-tower case | `{ color: 'black' \| 'white' }` |
+| `case/` | `parts.fractalNorth` | `createFractalNorth(opts)` | Fractal Design North mid-tower case | `{ color: 'black' \| 'white' }` |
+| `cooling/` | `parts.cooler` / `parts.amdCooler` | `createAMDWraithStealth(opts)` | AMD Wraith Stealth CPU air cooler | `{ color: 'black' \| 'white' }` |
+| `cooling/` | `parts.intelCooler` | `createIntelStockCooler(opts)` | Intel Laminar RM1 stock air cooler | `{ color: 'black' \| 'white' }` |
+| `cooling/` | `parts.fan` | `createCorsairRS120ARGB(opts)` | Corsair RS120 ARGB 120mm fan | `{ color: 'black' \| 'white' }` |
+| `cpu/` | `parts.cpu` / `parts.amdCpu` | `createAMDRyzen8000(opts)` | AMD Ryzen 8000 series processor | `{ model: 'RYZEN 7 8700G' }` |
+| `cpu/` | `parts.intelCpu` | `createIntelCoreI9(opts)` | Intel Core i9-14900K processor | `{ model: 'CORE i9-14900K' }` |
+| `Gpu/` | `parts.gpu` / `parts.rtx5090` | `createPNYRtx5090(opts)` | PNY GeForce RTX 5090 32GB triple-fan GPU | `{ color: 'black' \| 'white' }` |
+| `Gpu/` | `parts.rtx4060Ti` | `createNvidiaRtx4060TiFE(opts)` | NVIDIA GeForce RTX 4060 Ti Founders Edition | `{ color: 'black' \| 'white' }` |
+| `powersupply/` | `parts.psu` / `parts.msiPsu` | `createMSIMPGA1000GS(opts)` | MSI MPG A1000GS 1000W modular PSU | `{ color: 'black' \| 'white' }` |
+| `powersupply/` | `parts.thermaltakePsu` | `createThermaltakeSmart500W(opts)` | Thermaltake Smart 500W ATX PSU | `{ color: 'black' \| 'white' }` |
+| `RAM-Memory/` | `parts.ram` / `parts.royalRam` | `createTridentZ5RoyalDDR5(opts)` | G.Skill Trident Z5 Royal DDR5 stick | `{ color: 'black' \| 'white' }` |
+| `RAM-Memory/` | `parts.vengeanceRam` | `createCorsairVengeanceDDR5(opts)` | Corsair VENGEANCE RGB DDR5 stick | `{ color: 'black' \| 'white' }` |
+| `RAM-Memory/` | `parts.ssd` | `createKingstonNV3SSD(opts)` | Kingston NV3 PCIe 4.0 M.2 2280 NVMe SSD | `{ capacity: '500GB' }` |
+| `RAM-Memory/` | `parts.hdd` | `createWDBlueHDD(opts)` | Western Digital WD Blue 1.0TB 3.5" HDD | `{ capacity: '1.0TB' }` |
+| `Misc/` | `parts.desk` | `createGamingDesk(opts)` | Motorized standing desk (`1.40m × 0.70m`) | `{ color: 'black' \| 'white' }` |
+| `Misc/` | `parts.monitor` | `createROGOledMonitor(opts)` | ASUS ROG Swift 27" OLED monitor | `{ color: 'black' \| 'white' }` |
+| `Misc/` | `parts.keyboard` | `createCorsairK65Keyboard(opts)` | Corsair K65 Plus 75% RGB keyboard | `{ color: 'black' \| 'white' }` |
+| `Misc/` | `parts.mouse` / `parts.g502Mouse` | `createLogitechG502Mouse(opts)` | Logitech G502 HERO gaming mouse | `{ color: 'black' \| 'white' }` |
+| `Misc/` | `parts.ioShield` | `createRearIOShield()` | Rear motherboard I/O port shield | — |
+| `Misc/` | `parts.ups` | `createAPCBN1350M2UPS(opts)` | APC Back-UPS Pro BN1350M2 UPS | `{ color: 'black' \| 'white' }` |
 
 ---
 
@@ -180,10 +235,10 @@ PCStudio.ready().then(({ parts }) => {
 
 ### Full Setup (`PCStudio.mountAll` / `PCStudio.createFullSetup`)
 
-* **Sync RGB across all devices** (case strips, 7× RS120 fans, DDR5 RAM, RTX 5090, monitor rear Aura bar, keyboard per-key wave, and mouse LEDs):
+* **Sync RGB across all devices** (case strips, case fans, DDR5 RAM, GPU, monitor rear Aura bar, keyboard per-key wave, mouse LEDs, and UPS LCD backlight):
   ```javascript
   setup.setRGB('#38bdf8', 'solid'); // Solid hex color
-  setup.setRGB('#ffffff', 'off');   // Turn off all RGB LEDs
+  setup.setRGB('#ffffff', 'off');   // Turn off all RGB LEDs & dim UPS LCD
   ```
 * **Animate rotors & rainbow wave** inside `requestAnimationFrame`:
   ```javascript
@@ -192,17 +247,17 @@ PCStudio.ready().then(({ parts }) => {
 
 ### Individual Parts
 
-* **RGB-enabled parts** (`pcCase`, `monitor`, `keyboard`, `mouse`, `fan`, `ram`, `gpu`) expose:
+* **RGB-enabled parts** (`pcCase`, `motherboard`, `monitor`, `keyboard`, `mouse`, `ups`, `fan`, `ram`, `gpu`) expose:
   ```javascript
   part.setRGB(new THREE.Color('#a855f7'), 'solid'); // 'solid' | 'rainbow' | 'off'
   ```
-* **Animated parts** (`cooler`, `psu`) expose `.update(dt)`, while fans and GPUs expose `Fan_Rotor` / `gpu.userData.fanRotors` meshes for rotation in your render loop.
+* **Animated parts** (`cooler`, `psu`, `gpu`) expose `.update(dt)`, while fans and GPUs expose `Fan_Rotor` / `gpu.userData.fanRotors` meshes for rotation in your render loop.
 
 ---
 
 ## Built-In Mount Anchors
 
-Both the **Gaming Desk** and the **NZXT H9 Flow Case** include named `THREE.Object3D` anchor nodes so parts snap into exact alignment:
+Both the **Gaming Desk** and the **PC Cases / Motherboards** include named `THREE.Object3D` anchor nodes so parts snap into exact alignment:
 
 * **Desk Anchors (`gamingDesk.getObjectByName(...)`):**
   * `Anchor_PC_Tower`
@@ -211,16 +266,36 @@ Both the **Gaming Desk** and the **NZXT H9 Flow Case** include named `THREE.Obje
   * `Anchor_Mouse`
   * `Anchor_Headphones`
 * **Case & Motherboard Anchors:**
-  * `Anchor_Motherboard` (inside `pcCase`)
+  * `Anchor_Motherboard`, `Anchor_PSU`, `Anchor_Rear_IO` (inside `pcCase`)
   * `Anchor_CPU_Socket`, `Anchor_RAM_Slots`, `Anchor_M2_Slot`, `Anchor_PCIe_Slot` (inside `motherboard`)
+  * `Anchor_UPS_Outlet` (inside `ups`)
 
 ---
 
 ## Running `index.html` Locally
 
 1. Clone or download the repository.
-2. Double-click `index.html` to open it directly in Chrome, Edge, or Firefox (`file://` protocol supported—no local server required).
-3. Use the left-hand **PC Part Studio** panel to switch between **Matte Black** and **Matte White** builds, sync RGB lighting, toggle individual components, or jump between camera presets (`Desk`, `Screen`, `Keyboard`, `Mouse`, `Case`, `Board & RAM`, `RTX 5090`, `Rear Chamber`).
+2. Double-click `index.html` to open it directly in Chrome, Edge, Firefox, or Safari (`file://` protocol supported—no local server required).
+3. Use the left-hand **PC Part Studio** panel to:
+   * Click **Scan Local PCPARTS Folder** to dynamically load any new `.js` part files.
+   * Switch between **Full Studio Build** and **Browse by Folder** single-part inspection.
+   * Swap cases, motherboards, CPUs, coolers, GPUs, PSUs, SSDs, and RAM stick counts (`1x`, `2x`, `4x`).
+   * Toggle **Tune / Plug Cables** to interactively connect or nudge external cables on the desk.
+   * Jump between camera presets (`Desk`, `Screen`, `Keyboard`, `Mouse`, `UPS`, `Case`, `Board & RAM`, `GPU`, `Rear I/O & HDD`).
+
+---
+
+## Contributing New Parts
+
+Want to add a new GPU, case, cooler, or peripheral?
+
+1. Place your standalone module inside the appropriate `PCPARTS/<category>/` folder.
+2. Expose a `window.create<PartName>(options = {})` factory that returns a `THREE.Group` grounded at `y = 0` (`1 unit = 1 meter`).
+3. Optional hooks supported automatically by `index.html` and `main.js`:
+   * `group.setRGB = (color, mode, rainbowHue) => { ... }` for system-wide RGB sync.
+   * `group.update = (dt) => { ... }` for per-frame animations.
+   * `group.userData.fanRotors = [...]` for spinning GPU/cooler fan blades.
+4. Register the file in `BASELINE_SCRIPTS` (`index.html`) and `PART_FILES` (`main.js`).
 
 ---
 
