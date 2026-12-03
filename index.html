@@ -231,7 +231,7 @@
     });
   </script>
 
-  <!-- Baseline Parts -->
+  <!-- Baseline Parts (Water Cooler Removed; Air Coolers + Corsair & Lian Li Fans Included) -->
   <script src="./PCPARTS/Mobo/am5-motherboard.js"></script>
   <script src="./PCPARTS/Mobo/intel-motherboard.js"></script>
   <script src="./PCPARTS/case/nzxt-h9-flow.js"></script>
@@ -239,8 +239,11 @@
   <script src="./PCPARTS/cooling/amd-wraith-stealth.js"></script>
   <script src="./PCPARTS/cooling/intel-stock-cooler.js"></script>
   <script src="./PCPARTS/cooling/corsair-rs120-argb.js"></script>
+  <script src="./PCPARTS/cooling/lian-li-uni-fan-sl-infinity.js"></script>
   <script src="./PCPARTS/cpu/amd-ryzen-8000.js"></script>
   <script src="./PCPARTS/cpu/intel-core-i9.js"></script>
+  <script src="./PCPARTS/cpu/intel-core-i7.js"></script>
+  <script src="./PCPARTS/cpu/intel-core-lga1200.js"></script>
   <script src="./PCPARTS/Gpu/pny-rtx-5090.js"></script>
   <script src="./PCPARTS/Gpu/nvidia-rtx-4060-ti-fe.js"></script>
   <script src="./PCPARTS/powersupply/msi-mpg-a1000gs.js"></script>
@@ -305,6 +308,7 @@
       </select>
       <select id="swap-gpu"></select>
       <select id="swap-cooler"></select>
+      <select id="swap-fan"></select>
       <select id="swap-psu"></select>
       <select id="swap-mouse"></select>
     </div>
@@ -448,47 +452,92 @@
         .join(' ');
     }
 
-    function registerPart(folder, fileName, fnName) {
+    function isHelperOrTextureFn(name) {
+      return /texture|logo|canvas|helper|material|shader|geometry/i.test(String(name || ''));
+    }
+
+    function registerPart(folder, fileName, fnName, customLabel = null) {
+      if (isHelperOrTextureFn(fnName) || isHelperOrTextureFn(fileName)) return;
       if (!partCatalog[folder]) partCatalog[folder] = [];
-      const existing = partCatalog[folder].find((p) => p.fnName === fnName);
+      const existing = partCatalog[folder].find((p) => p.fnName === fnName || p.fileName === fileName);
       const entry = {
         id: `${folder}/${fileName}`,
         folder,
         fileName,
-        label: prettyName(fileName),
+        label: customLabel || prettyName(fileName),
         fnName,
       };
       if (existing) Object.assign(existing, entry);
       else partCatalog[folder].push(entry);
     }
 
+    function resolveFactoryFn(fnName) {
+      if (typeof window[fnName] === 'function') return window[fnName];
+      const lower = fnName.toLowerCase();
+      const matchedKey = Object.keys(window).find(
+        (k) => typeof window[k] === 'function' && k.toLowerCase() === lower
+      );
+      if (matchedKey) return window[matchedKey];
+
+      if (lower.includes('lianli') || lower.includes('infinity')) {
+        const lianLiKey = Object.keys(window).find(
+          (k) =>
+            k.startsWith('create') &&
+            typeof window[k] === 'function' &&
+            !isHelperOrTextureFn(k) &&
+            (k.toLowerCase().includes('lianli') || k.toLowerCase().includes('infinity'))
+        );
+        if (lianLiKey) return window[lianLiKey];
+      }
+      return null;
+    }
+
     const BASELINE_SCRIPTS = [
-      ['Mobo', 'am5-motherboard.js', 'createAM5Motherboard'],
-      ['Mobo', 'intel-motherboard.js', 'createIntelMotherboard'],
-      ['case', 'nzxt-h9-flow.js', 'createNZXTH9Flow'],
-      ['case', 'fractal-north.js', 'createFractalNorth'],
-      ['cooling', 'amd-wraith-stealth.js', 'createAMDWraithStealth'],
-      ['cooling', 'intel-stock-cooler.js', 'createIntelStockCooler'],
-      ['cooling', 'corsair-rs120-argb.js', 'createCorsairRS120ARGB'],
-      ['cpu', 'amd-ryzen-8000.js', 'createAMDRyzen8000'],
-      ['cpu', 'intel-core-i9.js', 'createIntelCoreI9'],
-      ['Gpu', 'pny-rtx-5090.js', 'createPNYRtx5090'],
-      ['Gpu', 'nvidia-rtx-4060-ti-fe.js', 'createNvidiaRtx4060TiFE'],
-      ['powersupply', 'msi-mpg-a1000gs.js', 'createMSIMPGA1000GS'],
-      ['powersupply', 'thermaltake-smart-500w.js', 'createThermaltakeSmart500W'],
-      ['RAM-Memory', 'trident-z5-royal-ddr5.js', 'createTridentZ5RoyalDDR5'],
-      ['RAM-Memory', 'corsair-vengeance-ddr5.js', 'createCorsairVengeanceDDR5'],
-      ['RAM-Memory', 'kingston-nv3-ssd.js', 'createKingstonNV3SSD'],
-      ['RAM-Memory', 'wd-blue-hdd.js', 'createWDBlueHDD'],
-      ['Misc', 'gaming-desk.js', 'createGamingDesk'],
-      ['Misc', 'rog-oled-monitor.js', 'createROGOledMonitor'],
-      ['Misc', 'corsair-k65-keyboard.js', 'createCorsairK65Keyboard'],
-      ['Misc', 'logitech-g502-mouse.js', 'createLogitechG502Mouse'],
-      ['Misc', 'rear-io-shield.js', 'createRearIOShield'],
-      ['Misc', 'apc-bn1350m2-ups.js', 'createAPCBN1350M2UPS'],
+      ['Mobo', 'am5-motherboard.js', 'createAM5Motherboard', null],
+      ['Mobo', 'intel-motherboard.js', 'createIntelMotherboard', null],
+      ['case', 'nzxt-h9-flow.js', 'createNZXTH9Flow', null],
+      ['case', 'fractal-north.js', 'createFractalNorth', null],
+      ['cooling', 'amd-wraith-stealth.js', 'createAMDWraithStealth', null],
+      ['cooling', 'intel-stock-cooler.js', 'createIntelStockCooler', null],
+      ['cooling', 'corsair-rs120-argb.js', 'createCorsairRS120ARGB', 'Corsair RS120 ARGB'],
+      ['cooling', 'lian-li-uni-fan-sl-infinity.js', 'createLianLiUniFanSlInfinity', 'Lian Li UNI FAN SL-Infinity 120'],
+      ['cpu', 'amd-ryzen-8000.js', 'createAMDRyzen8000', null],
+      ['cpu', 'intel-core-i9.js', 'createIntelCoreI9', null],
+      ['cpu', 'intel-core-i7.js', 'createIntelCoreI7', null],
+      ['cpu', 'intel-core-lga1200.js', 'createIntelCoreLga1200', null],
+      ['Gpu', 'pny-rtx-5090.js', 'createPNYRtx5090', null],
+      ['Gpu', 'nvidia-rtx-4060-ti-fe.js', 'createNvidiaRtx4060TiFE', null],
+      ['powersupply', 'msi-mpg-a1000gs.js', 'createMSIMPGA1000GS', null],
+      ['powersupply', 'thermaltake-smart-500w.js', 'createThermaltakeSmart500W', null],
+      ['RAM-Memory', 'trident-z5-royal-ddr5.js', 'createTridentZ5RoyalDDR5', null],
+      ['RAM-Memory', 'corsair-vengeance-ddr5.js', 'createCorsairVengeanceDDR5', null],
+      ['RAM-Memory', 'kingston-nv3-ssd.js', 'createKingstonNV3SSD', null],
+      ['RAM-Memory', 'wd-blue-hdd.js', 'createWDBlueHDD', null],
+      ['Misc', 'gaming-desk.js', 'createGamingDesk', null],
+      ['Misc', 'rog-oled-monitor.js', 'createROGOledMonitor', null],
+      ['Misc', 'corsair-k65-keyboard.js', 'createCorsairK65Keyboard', null],
+      ['Misc', 'logitech-g502-mouse.js', 'createLogitechG502Mouse', null],
+      ['Misc', 'rear-io-shield.js', 'createRearIOShield', null],
+      ['Misc', 'apc-bn1350m2-ups.js', 'createAPCBN1350M2UPS', null],
     ];
-    BASELINE_SCRIPTS.forEach(([folder, file, fn]) => {
-      if (typeof window[fn] === 'function') registerPart(folder, file, fn);
+    BASELINE_SCRIPTS.forEach(([folder, file, fn, label]) => {
+      registerPart(folder, file, fn, label);
+    });
+
+    // Auto-discover any extra window.create* fan/cooler functions (excluding texture/logo/geometry helpers)
+    const knownFns = new Set(BASELINE_SCRIPTS.map((s) => s[2].toLowerCase()));
+    Object.keys(window).forEach((k) => {
+      if (
+        k.startsWith('create') &&
+        typeof window[k] === 'function' &&
+        !knownFns.has(k.toLowerCase()) &&
+        !isHelperOrTextureFn(k)
+      ) {
+        const lower = k.toLowerCase();
+        if (lower.includes('fan') || lower.includes('infinity') || lower.includes('lasko') || lower.includes('cooler')) {
+          registerPart('cooling', `${k}.js`, k, k.replace(/^create/, '').replace(/([A-Z])/g, ' $1').trim());
+        }
+      }
     });
 
     // =========================================================================
@@ -519,7 +568,7 @@
 
           let detectedFn = null;
           const afterKeys = Object.keys(window).filter(
-            (k) => k.startsWith('create') && typeof window[k] === 'function'
+            (k) => k.startsWith('create') && typeof window[k] === 'function' && !isHelperOrTextureFn(k)
           );
           for (const k of afterKeys) {
             if (!beforeKeys.has(k)) {
@@ -529,7 +578,7 @@
           }
           if (!detectedFn) {
             const match = text.match(/(?:global|window)\.(create[A-Za-z0-9_]+)\s*=/);
-            if (match && typeof window[match[1]] === 'function') {
+            if (match && typeof window[match[1]] === 'function' && !isHelperOrTextureFn(match[1])) {
               detectedFn = match[1];
             }
           }
@@ -568,7 +617,12 @@
       return s.includes('hdd') || s.includes('wd-blue') || s.includes('hard-drive');
     }
 
-    function populateSwapSelect(selectId, folderKey, filterFn = null, labelPrefix = null) {
+    function isCaseFanModule(item) {
+      const s = `${item.fileName} ${item.fnName} ${item.label}`.toLowerCase();
+      return s.includes('fan') || s.includes('rs120') || s.includes('infinity') || s.includes('lian') || s.includes('lasko');
+    }
+
+    function populateSwapSelect(selectId, folderKey, filterFn = null, labelPrefix = null, preferredFn = null) {
       const sel = document.getElementById(selectId);
       const prevVal = sel.value;
       sel.innerHTML = '';
@@ -586,6 +640,8 @@
 
       if (prevVal && Array.from(sel.options).some((o) => o.value === prevVal)) {
         sel.value = prevVal;
+      } else if (preferredFn && Array.from(sel.options).some((o) => o.value === preferredFn)) {
+        sel.value = preferredFn;
       }
     }
 
@@ -629,7 +685,8 @@
       populateSwapSelect('swap-ssd', 'RAM-Memory', (i) => isSSDModule(i), 'M.2 SSD');
       populateSwapSelect('swap-ram', 'RAM-Memory', (i) => !isSSDModule(i) && !isHDDModule(i), 'RAM');
       populateSwapSelect('swap-gpu', 'Gpu', null, 'GPU');
-      populateSwapSelect('swap-cooler', 'cooling', (i) => !i.fileName.toLowerCase().includes('fan') && !i.fileName.toLowerCase().includes('rs120'), 'Cooler');
+      populateSwapSelect('swap-cooler', 'cooling', (i) => !isCaseFanModule(i), 'Cooler');
+      populateSwapSelect('swap-fan', 'cooling', (i) => isCaseFanModule(i), 'Case Fan', 'createLianLiUniFanSlInfinity');
       populateSwapSelect('swap-psu', 'powersupply', null, 'PSU');
       populateSwapSelect('swap-mouse', 'Misc', (i) => i.fileName.toLowerCase().includes('mouse'), 'Mouse');
     }
@@ -1095,7 +1152,6 @@
           mouseBoot.position.set(dst.pos.x, dst.pos.y, dst.pos.z + 0.004);
           connGroup.add(mouseBoot);
         } else if (dst.id === 'dev_ups_usbc') {
-          // Route wide to the outer right side of the UPS so it never intersects the WD Blue HDD
           const rad = 0.0022;
           const outerRightX = dst.pos.x + 0.068;
           const rearClearZ = Math.min(caseBox.min.z - 0.048, dst.pos.z - 0.415);
@@ -1214,7 +1270,7 @@
     }
 
     function callFactory(fnName, opts = {}) {
-      const fn = window[fnName];
+      const fn = resolveFactoryFn(fnName);
       if (typeof fn !== 'function') {
         reportRuntimeError('Missing factory function', fnName);
         return null;
@@ -1243,7 +1299,6 @@
 
     function getDeskUpsPosition() {
       const towerAnchor = getAnchorOrFallback('Anchor_PC_Tower', [0, 0, 0]);
-      // Positioned slightly forward so there is zero collision with the WD Blue HDD behind it
       return new THREE.Vector3(towerAnchor.x + 0.23, towerAnchor.y, towerAnchor.z + 0.15);
     }
 
@@ -1519,8 +1574,10 @@
 
       rebuildExternalCables();
 
+      // Mount Case Fans (Supports Corsair RS120 ARGB, Lian Li UNI FAN SL-Infinity 120, or any scanned fan)
       fansGroup = new THREE.Group();
-      masterFan = callFactory('createCorsairRS120ARGB', { color: currentColor });
+      const fanFn = document.getElementById('swap-fan').value || 'createLianLiUniFanSlInfinity';
+      masterFan = callFactory(fanFn, { color: currentColor });
       if (masterFan) {
         let cloneIndex = 0;
         const addClonedFan = (pos, rot) => {
@@ -1541,8 +1598,11 @@
           customMounts.forEach((m) => addClonedFan(m.pos, m.rot));
           document.getElementById('fans-label').textContent = `Case Fans (${customMounts.length}x)`;
         } else {
+          // 1x Rear Exhaust Fan
           addClonedFan([0.072, 0.342, -0.228], [0, 0, 0]);
+          // 3x Angled Side Intake Fans
           [0.165, 0.287, 0.409].forEach((fy) => addClonedFan([-0.032, fy, 0.138], [0, Math.PI / 2 - 0.32, 0]));
+          // 3x Bottom Intake Fans
           [-0.122, 0.000, 0.122].forEach((fz) => addClonedFan([0.038, 0.042, fz], [-Math.PI / 2, 0, 0]));
           document.getElementById('fans-label').textContent = 'Case Fans (7x)';
         }
@@ -1616,14 +1676,38 @@
       else buildSinglePart();
     }
 
+    function applyFanRgbFallback(fanGroup, activeColor, mode) {
+      if (!fanGroup) return;
+      fanGroup.traverse((child) => {
+        if (!child.isMesh || !child.material) return;
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        mats.forEach((m) => {
+          if (!m || !m.emissive) return;
+          if (mode === 'off') {
+            m.emissiveIntensity = 0;
+          } else if (mode === 'solid') {
+            m.emissive.copy(activeColor);
+            m.emissiveIntensity = 1.15;
+          } else {
+            m.emissive.setHex(0xffffff);
+            m.emissiveIntensity = 1.15;
+          }
+        });
+      });
+    }
+
     function syncAllPartsRGB(rainbowHue = 0.55) {
       const activeColor = new THREE.Color();
       if (rgbMode === 'rainbow') activeColor.setHSL(rainbowHue % 1, 0.95, 0.58);
       else activeColor.set(rgbHex);
 
       if (viewMode === 'single') {
-        if (inspectedPart && typeof inspectedPart.setRGB === 'function') {
-          inspectedPart.setRGB(activeColor, rgbMode, rainbowHue);
+        if (inspectedPart) {
+          if (typeof inspectedPart.setRGB === 'function') {
+            inspectedPart.setRGB(activeColor, rgbMode, rainbowHue);
+          } else if (/Fan/i.test(inspectedPart.name || '')) {
+            applyFanRgbFallback(inspectedPart, activeColor, rgbMode);
+          }
         }
         return;
       }
@@ -1635,6 +1719,7 @@
       if (activeMouse && activeMouse.setRGB) activeMouse.setRGB(activeColor, rgbMode);
       if (upsUnit && upsUnit.setRGB) upsUnit.setRGB(activeColor, rgbMode);
       if (masterFan && masterFan.setRGB) masterFan.setRGB(activeColor, rgbMode);
+      else if (fansGroup) applyFanRgbFallback(fansGroup, activeColor, rgbMode);
       if (ramSticks.length && ramSticks[0].setRGB) ramSticks[0].setRGB(activeColor, rgbMode);
       if (gpu && gpu.setRGB) gpu.setRGB(activeColor, rgbMode);
     }
@@ -1793,7 +1878,7 @@
     };
     document.getElementById('select-single-part').onchange = rebuildScene;
 
-    ['swap-case', 'swap-mobo', 'swap-cpu', 'swap-ssd', 'swap-ram', 'swap-ram-count', 'swap-gpu', 'swap-cooler', 'swap-psu', 'swap-mouse'].forEach((id) => {
+    ['swap-case', 'swap-mobo', 'swap-cpu', 'swap-ssd', 'swap-ram', 'swap-ram-count', 'swap-gpu', 'swap-cooler', 'swap-fan', 'swap-psu', 'swap-mouse'].forEach((id) => {
       document.getElementById(id).onchange = rebuildScene;
     });
 
