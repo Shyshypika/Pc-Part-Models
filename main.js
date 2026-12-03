@@ -31,10 +31,13 @@
     'PCPARTS/cooling/amd-wraith-stealth.js',
     'PCPARTS/cooling/intel-stock-cooler.js',
     'PCPARTS/cooling/corsair-rs120-argb.js',
+    'PCPARTS/cooling/lian-li-uni-fan-sl-infinity.js',
 
     // cpu/
     'PCPARTS/cpu/amd-ryzen-8000.js',
     'PCPARTS/cpu/intel-core-i9.js',
+    'PCPARTS/cpu/intel-core-i7.js',
+    'PCPARTS/cpu/intel-core-lga1200.js',
 
     // Gpu/
     'PCPARTS/Gpu/pny-rtx-5090.js',
@@ -93,67 +96,6 @@
       addons.push(loadScript(`${THREE_CDN}/examples/js/environments/RoomEnvironment.js`));
     }
     if (addons.length) await Promise.all(addons);
-  }
-
-  function detectMotherboardRamSlots(moboObj) {
-    if (moboObj && moboObj.userData && moboObj.userData.ramSlots) {
-      return moboObj.userData.ramSlots;
-    }
-
-    const ramAnchor = moboObj ? moboObj.getObjectByName('Anchor_RAM_Slots') : null;
-    if (moboObj && ramAnchor) {
-      const anchorZ = ramAnchor.position.z;
-      const dimmZPositions = [];
-      moboObj.traverse((child) => {
-        if (child.isMesh && child.geometry && child.geometry.type === 'BoxGeometry') {
-          const p = child.geometry.parameters;
-          if (p && p.height > 0.115 && p.height < 0.145 && p.depth < 0.008) {
-            dimmZPositions.push(child.position.z - anchorZ);
-          }
-        }
-      });
-
-      dimmZPositions.sort((a, b) => a - b);
-      if (dimmZPositions.length >= 4) {
-        return {
-          count: 4,
-          offsetsZ: dimmZPositions.slice(0, 4),
-          recommended2StickIndices: [1, 3],
-        };
-      } else if (dimmZPositions.length >= 2) {
-        return {
-          count: 2,
-          offsetsZ: dimmZPositions.slice(0, 2),
-          recommended2StickIndices: [0, 1],
-        };
-      }
-    }
-
-    return {
-      count: 2,
-      offsetsZ: [-0.0065, 0.0065],
-      recommended2StickIndices: [0, 1],
-    };
-  }
-
-  function seatGpuInSlot(gpuObj, pcieAnchor, motherboardObj, isIntelBoard) {
-    if (pcieAnchor === motherboardObj) {
-      gpuObj.position.set(0.008, -0.025, -0.12);
-      return;
-    }
-
-    const yDrop = isIntelBoard ? -0.022 : 0;
-
-    if (gpuObj.userData && gpuObj.userData.mountOffset) {
-      if (gpuObj.userData.mountRotation) {
-        gpuObj.rotation.set(...gpuObj.userData.mountRotation);
-      }
-      const [ox, oy, oz] = gpuObj.userData.mountOffset;
-      gpuObj.position.set(ox, oy + yDrop, oz);
-      return;
-    }
-
-    gpuObj.position.set(0.004, -0.004 + yDrop, 0.002);
   }
 
   function createRearChamberRibbon(
@@ -225,6 +167,8 @@
   function buildRearCables(themeColor, pcCase, psuObj, moboObj, gpuObj) {
     const isWhite = themeColor === 'white';
     const isSingleChamber = pcCase.userData && pcCase.userData.caseStyle === 'single-chamber';
+    const channelX = isSingleChamber ? -0.092 : -0.078;
+
     const cableMat = new THREE.MeshStandardMaterial({
       color: isWhite ? 0xe2e8f0 : 0x16191e,
       roughness: 0.78,
@@ -249,8 +193,6 @@
     pcCase.updateMatrixWorld(true);
     const toCase = (obj, lx, ly, lz) =>
       pcCase.worldToLocal(obj.localToWorld(new THREE.Vector3(lx, ly, lz)));
-
-    const channelX = isSingleChamber ? -0.092 : -0.078;
 
     const psuAtx = toCase(psuObj, 0.018, -0.044, 0.077);
     const moboAtx = toCase(moboObj, -0.005, 0.015, 0.085);
@@ -299,194 +241,15 @@
     return group;
   }
 
-  function createDeskClampedTube(waypoints, samples, radius, material, minY) {
-    const rawCurve = new THREE.CatmullRomCurve3(waypoints, false, 'catmullrom', 0.35);
-    const sampledPts = rawCurve.getPoints(samples).map((p) => {
-      if (p.y < minY) p.y = minY;
-      return p;
-    });
-    const safeCurve = new THREE.CatmullRomCurve3(sampledPts);
-    const mesh = new THREE.Mesh(
-      new THREE.TubeGeometry(safeCurve, samples, radius, 10, false),
-      material
-    );
-    mesh.castShadow = true;
-    return mesh;
-  }
-
-  function buildExternalIOCables(pcCaseObj, rearIOObj, monitorObj, mouseObj, hddObj, upsObj) {
-    const rootGroup = new THREE.Group();
-    rootGroup.name = 'External_IO_Cables';
-
-    pcCaseObj.updateMatrixWorld(true);
-    rearIOObj.updateMatrixWorld(true);
-
-    const deskY = pcCaseObj.position.y;
-    const caseBox = new THREE.Box3().setFromObject(pcCaseObj);
-    const ioBox = new THREE.Box3().setFromObject(rearIOObj);
-    const ioCenter = ioBox.getCenter(new THREE.Vector3());
-    const ioHeight = ioBox.max.y - ioBox.min.y;
-    const rearPlaneZ = ioBox.min.z;
-
-    const hdmiRowY = ioBox.max.y - 0.0170;
-    const usb3RowY = ioBox.min.y + ioHeight * 0.435 + 0.0088;
-    const usb2RowY = ioBox.min.y + ioHeight * 0.255 + 0.0088;
-
-    const leftColX = ioCenter.x - 0.0095;
-    const rightColX = ioCenter.x + 0.0105;
-
-    const wireMat = new THREE.MeshStandardMaterial({ color: 0x15181e, roughness: 0.62, metalness: 0.15 });
-    const braidedMouseMat = new THREE.MeshStandardMaterial({ color: 0x1f242e, roughness: 0.72, metalness: 0.1 });
-    const plugMat = new THREE.MeshStandardMaterial({ color: 0x0d1015, roughness: 0.42, metalness: 0.35 });
-    const blueUsbMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35, metalness: 0.2 });
-
-    const addPcPlug = (pos, isHdmi) => {
-      const plug = new THREE.Mesh(
-        new THREE.BoxGeometry(isHdmi ? 0.011 : 0.0095, isHdmi ? 0.0048 : 0.0045, 0.018),
-        plugMat
-      );
-      plug.position.set(pos.x, pos.y, pos.z - 0.007);
-      rootGroup.add(plug);
-
-      if (!isHdmi) {
-        const tip = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.0028, 0.005), blueUsbMat);
-        tip.position.set(pos.x, pos.y, pos.z + 0.002);
-        rootGroup.add(tip);
-      }
-    };
-
-    // 1. Monitor HDMI Cable
-    if (monitorObj) {
-      monitorObj.updateMatrixWorld(true);
-      const monBox = new THREE.Box3().setFromObject(monitorObj);
-      const monCenter = monBox.getCenter(new THREE.Vector3());
-      const srcPos = new THREE.Vector3(leftColX, hdmiRowY, rearPlaneZ);
-      const dstPos = new THREE.Vector3(monCenter.x - 0.015, deskY + 0.245, monCenter.z - 0.012);
-      const rearTrackZ = Math.min(caseBox.min.z - 0.036, dstPos.z - 0.055);
-      const rad = 0.0028;
-
-      addPcPlug(srcPos, true);
-      rootGroup.add(
-        createDeskClampedTube(
-          [
-            new THREE.Vector3(srcPos.x, srcPos.y, srcPos.z - 0.018),
-            new THREE.Vector3(srcPos.x - 0.015, srcPos.y - 0.035, rearTrackZ),
-            new THREE.Vector3(srcPos.x - 0.045, deskY + 0.006, rearTrackZ - 0.006),
-            new THREE.Vector3((srcPos.x + dstPos.x) * 0.5, deskY + 0.005, rearTrackZ - 0.010),
-            new THREE.Vector3(dstPos.x, deskY + 0.008, dstPos.z - 0.052),
-            new THREE.Vector3(dstPos.x, dstPos.y - 0.018, dstPos.z - 0.028),
-            new THREE.Vector3(dstPos.x, dstPos.y, dstPos.z - 0.014),
-          ],
-          68, rad, wireMat, deskY + rad + 0.0015
-        )
-      );
-      const monPlug = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.006, 0.020), plugMat);
-      monPlug.position.set(dstPos.x, dstPos.y, dstPos.z - 0.008);
-      rootGroup.add(monPlug);
-    }
-
-    // 2. Mouse USB 3.2 Cable
-    if (mouseObj) {
-      mouseObj.updateMatrixWorld(true);
-      const mouseBox = new THREE.Box3().setFromObject(mouseObj);
-      const mouseCenter = mouseBox.getCenter(new THREE.Vector3());
-      const srcPos = new THREE.Vector3(leftColX, usb3RowY - 0.0003, rearPlaneZ);
-      const dstPos = new THREE.Vector3(mouseCenter.x, deskY + 0.009, mouseBox.max.z - 0.012);
-      const outsideLeftX = caseBox.min.x - 0.020;
-      const rad = 0.0017;
-
-      addPcPlug(srcPos, false);
-      rootGroup.add(
-        createDeskClampedTube(
-          [
-            new THREE.Vector3(srcPos.x, srcPos.y, srcPos.z - 0.016),
-            new THREE.Vector3(srcPos.x - 0.014, srcPos.y - 0.025, caseBox.min.z - 0.032),
-            new THREE.Vector3(outsideLeftX, deskY + 0.004, caseBox.min.z - 0.024),
-            new THREE.Vector3(outsideLeftX, deskY + 0.004, (caseBox.min.z + dstPos.z) * 0.5),
-            new THREE.Vector3(outsideLeftX, deskY + 0.004, dstPos.z + 0.036),
-            new THREE.Vector3(dstPos.x, deskY + 0.005, dstPos.z + 0.024),
-            new THREE.Vector3(dstPos.x, dstPos.y, dstPos.z + 0.006),
-          ],
-          80, rad, braidedMouseMat, deskY + rad + 0.0015
-        )
-      );
-      const mouseBoot = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.006, 0.014), plugMat);
-      mouseBoot.position.set(dstPos.x, dstPos.y, dstPos.z + 0.004);
-      rootGroup.add(mouseBoot);
-    }
-
-    // 3. External HDD USB Cable
-    if (hddObj) {
-      hddObj.updateMatrixWorld(true);
-      const srcPos = new THREE.Vector3(rightColX, usb3RowY + 0.0002, rearPlaneZ);
-      const dstPos = hddObj.localToWorld(new THREE.Vector3(-0.008, 0.006, 0.0735));
-      const rad = 0.0023;
-
-      addPcPlug(srcPos, false);
-      rootGroup.add(
-        createDeskClampedTube(
-          [
-            new THREE.Vector3(srcPos.x, srcPos.y, srcPos.z - 0.016),
-            new THREE.Vector3(srcPos.x + 0.015, srcPos.y - 0.025, caseBox.min.z - 0.032),
-            new THREE.Vector3((srcPos.x + dstPos.x) * 0.5, deskY + 0.008, caseBox.min.z - 0.044),
-            new THREE.Vector3(dstPos.x, deskY + 0.005, dstPos.z - 0.032),
-            new THREE.Vector3(dstPos.x, dstPos.y, dstPos.z - 0.010),
-          ],
-          52, rad, wireMat, deskY + rad + 0.0015
-        )
-      );
-      const sataBridgePlug = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.0085, 0.015), plugMat);
-      sataBridgePlug.position.set(dstPos.x, dstPos.y, dstPos.z - 0.005);
-      rootGroup.add(sataBridgePlug);
-    }
-
-    // 4. APC UPS Front USB-C Cable (routed wide on outer right so it clears the HDD)
-    if (upsObj) {
-      upsObj.updateMatrixWorld(true);
-      const srcPos = new THREE.Vector3(leftColX, usb2RowY, rearPlaneZ);
-      const dstPos = upsObj.localToWorld(new THREE.Vector3(0, 0.1105, 0.1869));
-      const rad = 0.0022;
-      const outerRightX = dstPos.x + 0.068;
-      const rearClearZ = Math.min(caseBox.min.z - 0.048, dstPos.z - 0.415);
-
-      addPcPlug(srcPos, false);
-      rootGroup.add(
-        createDeskClampedTube(
-          [
-            new THREE.Vector3(srcPos.x, srcPos.y, srcPos.z - 0.016),
-            new THREE.Vector3(srcPos.x + 0.030, srcPos.y - 0.042, rearClearZ),
-            new THREE.Vector3(outerRightX, deskY + 0.006, rearClearZ - 0.008),
-            new THREE.Vector3(outerRightX, deskY + 0.006, (rearClearZ + dstPos.z) * 0.5),
-            new THREE.Vector3(outerRightX, deskY + 0.006, dstPos.z + 0.034),
-            new THREE.Vector3(dstPos.x, dstPos.y - 0.028, dstPos.z + 0.028),
-            new THREE.Vector3(dstPos.x, dstPos.y, dstPos.z + 0.014),
-          ],
-          88, rad, wireMat, deskY + rad + 0.0015
-        )
-      );
-      const usbcPlug = new THREE.Mesh(new THREE.BoxGeometry(0.0085, 0.0034, 0.016), plugMat);
-      usbcPlug.position.set(dstPos.x, dstPos.y, dstPos.z + 0.007);
-      rootGroup.add(usbcPlug);
-    }
-
-    return rootGroup;
-  }
-
   function createFullSetup(options = {}) {
     const color = options.color || 'black';
-    const caseType = options.pcCase || 'h9';       // 'h9' or 'fractal'
+    const caseType = options.pcCase || 'h9';       // 'h9' or 'north'
     const moboType = options.motherboard || 'amd'; // 'amd' or 'intel'
-    const gpuType = options.gpu || '5090';         // '5090' or '4060ti'
-    const psuType = options.psu || 'msi';          // 'msi' or 'thermaltake'
-    const ramType = options.ram || 'royal';        // 'royal' or 'vengeance'
-    const ramCount = options.ramCount || 2;        // 1, 2, or 4
+    const fanType = options.fan || 'lianli';       // 'lianli' or 'corsair'
     const mouseType = options.mouse || 'g502';     // 'g502' or 'prox2'
     const includeDesk = options.desk !== false;
     const includePeripherals = options.peripherals !== false;
-    const includeStorage = options.storage !== false;
-    const includeUps = options.ups !== false;
     const includeCables = options.cables !== false;
-    const includeExternalCables = options.externalCables !== false;
 
     const root = new THREE.Group();
     root.name = 'PC_Studio_Full_Setup';
@@ -529,40 +292,40 @@
       }
     }
 
-    const towerAnchor = getAnchorPos('Anchor_PC_Tower', [0, 0, 0]);
     const caseFactory =
-      caseType === 'fractal' && typeof global.createFractalNorth === 'function'
+      caseType === 'north' && typeof global.createFractalNorth === 'function'
         ? global.createFractalNorth
         : global.createNZXTH9Flow;
     const pcCase = caseFactory({ color });
-    pcCase.position.copy(towerAnchor);
+    pcCase.position.copy(getAnchorPos('Anchor_PC_Tower', [0, 0, 0]));
     parts.pcCase = pcCase;
     root.add(pcCase);
 
-    const isIntelBoard = moboType === 'intel' && typeof global.createIntelMotherboard === 'function';
     const moboAnchor = pcCase.getObjectByName('Anchor_Motherboard');
     if (moboAnchor) {
-      parts.motherboard = isIntelBoard
-        ? global.createIntelMotherboard({ color })
-        : global.createAM5Motherboard({ color });
+      const isIntel = moboType === 'intel';
+      parts.motherboard =
+        isIntel && typeof global.createIntelMotherboard === 'function'
+          ? global.createIntelMotherboard({ color })
+          : global.createAM5Motherboard({ color });
       parts.motherboard.position.set(0.002, 0.056, -0.055);
       moboAnchor.add(parts.motherboard);
 
       const cpuAnchor = parts.motherboard.getObjectByName('Anchor_CPU_Socket');
       if (cpuAnchor) {
         const cpuFactory =
-          isIntelBoard && typeof global.createIntelCoreI9 === 'function'
+          isIntel && typeof global.createIntelCoreI9 === 'function'
             ? global.createIntelCoreI9
             : global.createAMDRyzen8000;
         parts.cpu = cpuFactory({
+          model: isIntel ? 'CORE ULTRA 9' : 'RYZEN 7 8700G',
           color,
-          model: isIntelBoard ? 'CORE i9-14900K' : 'RYZEN 7 8700G',
         });
         parts.cpu.position.set(-0.001, 0, 0);
         cpuAnchor.add(parts.cpu);
 
         const coolerFactory =
-          isIntelBoard && typeof global.createIntelStockCooler === 'function'
+          isIntel && typeof global.createIntelStockCooler === 'function'
             ? global.createIntelStockCooler
             : global.createAMDWraithStealth;
         parts.cooler = coolerFactory({ color });
@@ -583,36 +346,32 @@
 
       const ramAnchor = parts.motherboard.getObjectByName('Anchor_RAM_Slots');
       if (ramAnchor) {
-        const ramInfo = detectMotherboardRamSlots(parts.motherboard);
         const ramFactory =
-          ramType === 'vengeance' && typeof global.createCorsairVengeanceDDR5 === 'function'
-            ? global.createCorsairVengeanceDDR5
-            : global.createTridentZ5RoyalDDR5 || global.createCorsairVengeanceDDR5;
+          typeof global.createTridentZ5RoyalDDR5 === 'function'
+            ? global.createTridentZ5RoyalDDR5
+            : global.createCorsairVengeanceDDR5;
         parts.ramMaster = ramFactory({ color });
-
-        let slotIndices = [];
-        if (ramCount >= ramInfo.count) {
-          slotIndices = ramInfo.offsetsZ.map((_, idx) => idx);
-        } else if (ramCount === 2) {
-          slotIndices = ramInfo.recommended2StickIndices;
-        } else {
-          slotIndices = [ramInfo.recommended2StickIndices[0]];
-        }
-
-        slotIndices.forEach((slotIdx, idx) => {
+        const slotOffsets =
+          parts.motherboard.userData && parts.motherboard.userData.ramSlots
+            ? parts.motherboard.userData.ramSlots.recommended2StickIndices.map(
+                (i) => parts.motherboard.userData.ramSlots.offsetsZ[i]
+              )
+            : [-0.0065, 0.0065];
+        slotOffsets.forEach((oz, idx) => {
           const stick = idx === 0 ? parts.ramMaster : parts.ramMaster.clone();
-          stick.position.set(0.003, 0, ramInfo.offsetsZ[slotIdx]);
+          stick.position.set(0.003, 0, oz);
           ramAnchor.add(stick);
         });
       }
 
       const pcieAnchor = parts.motherboard.getObjectByName('Anchor_PCIe_Slot') || parts.motherboard;
-      const gpuFactory =
-        gpuType === '4060ti' && typeof global.createNvidiaRtx4060TiFE === 'function'
-          ? global.createNvidiaRtx4060TiFE
-          : global.createPNYRtx5090;
-      parts.gpu = gpuFactory({ color });
-      seatGpuInSlot(parts.gpu, pcieAnchor, parts.motherboard, isIntelBoard);
+      parts.gpu = global.createPNYRtx5090({ color });
+      const yDrop = isIntel ? -0.022 : 0;
+      parts.gpu.position.copy(
+        pcieAnchor === parts.motherboard
+          ? new THREE.Vector3(0.008, -0.025, -0.12)
+          : new THREE.Vector3(0.004, -0.004 + yDrop, 0.002)
+      );
       pcieAnchor.add(parts.gpu);
 
       if (parts.gpu.userData && parts.gpu.userData.fanRotors) {
@@ -623,11 +382,7 @@
       }
     }
 
-    const psuFactory =
-      psuType === 'thermaltake' && typeof global.createThermaltakeSmart500W === 'function'
-        ? global.createThermaltakeSmart500W
-        : global.createMSIMPGA1000GS;
-    parts.psu = psuFactory({ color });
+    parts.psu = global.createMSIMPGA1000GS({ color });
     const psuAnchor = pcCase.getObjectByName('Anchor_PSU');
     if (psuAnchor) {
       parts.psu.position.set(0, 0, 0);
@@ -652,53 +407,35 @@
       pcCase.add(parts.rearIO);
     }
 
-    if (includeStorage && typeof global.createWDBlueHDD === 'function') {
-      parts.hdd = global.createWDBlueHDD({ capacity: '1.0TB' });
-      parts.hdd.position.set(towerAnchor.x + 0.22, towerAnchor.y, towerAnchor.z - 0.14);
-      parts.hdd.rotation.y = Math.PI;
-      root.add(parts.hdd);
-    }
+    const fanFactory =
+      fanType === 'corsair' && typeof global.createCorsairRS120ARGB === 'function'
+        ? global.createCorsairRS120ARGB
+        : global.createLianLiUniFanSlInfinity || global.createCorsairRS120ARGB;
 
-    if (includeUps && typeof global.createAPCBN1350M2UPS === 'function') {
-      parts.ups = global.createAPCBN1350M2UPS({ color });
-      parts.ups.position.set(towerAnchor.x + 0.23, towerAnchor.y, towerAnchor.z + 0.15);
-      root.add(parts.ups);
-    }
+    if (typeof fanFactory === 'function') {
+      parts.fanMaster = fanFactory({ color });
+      let fanIdx = 0;
+      const addFan = (pos, rot) => {
+        const fan = fanIdx === 0 ? parts.fanMaster : parts.fanMaster.clone();
+        fanIdx++;
+        fan.position.set(...pos);
+        fan.rotation.set(...rot);
+        pcCase.add(fan);
+        const rotor = fan.getObjectByName('Fan_Rotor');
+        if (rotor) {
+          rotor.userData.axis = 'z';
+          spinningRotors.push(rotor);
+        }
+      };
 
-    if (includeExternalCables && parts.rearIO) {
-      parts.externalCables = buildExternalIOCables(
-        pcCase,
-        parts.rearIO,
-        parts.monitor,
-        parts.mouse,
-        parts.hdd,
-        parts.ups
-      );
-      root.add(parts.externalCables);
-    }
-
-    parts.fanMaster = global.createCorsairRS120ARGB({ color });
-    let fanIdx = 0;
-    const addFan = (pos, rot) => {
-      const fan = fanIdx === 0 ? parts.fanMaster : parts.fanMaster.clone();
-      fanIdx++;
-      fan.position.set(...pos);
-      fan.rotation.set(...rot);
-      pcCase.add(fan);
-      const rotor = fan.getObjectByName('Fan_Rotor');
-      if (rotor) {
-        rotor.userData.axis = 'z';
-        spinningRotors.push(rotor);
+      const customMounts = pcCase.userData && pcCase.userData.fanMounts;
+      if (Array.isArray(customMounts) && customMounts.length > 0) {
+        customMounts.forEach((m) => addFan(m.pos, m.rot));
+      } else {
+        addFan([0.072, 0.342, -0.228], [0, 0, 0]);
+        [0.165, 0.287, 0.409].forEach((fy) => addFan([-0.032, fy, 0.138], [0, Math.PI / 2 - 0.32, 0]));
+        [-0.122, 0.0, 0.122].forEach((fz) => addFan([0.038, 0.042, fz], [-Math.PI / 2, 0, 0]));
       }
-    };
-
-    const customMounts = pcCase.userData && pcCase.userData.fanMounts;
-    if (Array.isArray(customMounts) && customMounts.length > 0) {
-      customMounts.forEach((m) => addFan(m.pos, m.rot));
-    } else {
-      addFan([0.072, 0.342, -0.228], [0, 0, 0]);
-      [0.165, 0.287, 0.409].forEach((fy) => addFan([-0.032, fy, 0.138], [0, Math.PI / 2 - 0.32, 0]));
-      [-0.122, 0.0, 0.122].forEach((fz) => addFan([0.038, 0.042, fz], [-Math.PI / 2, 0, 0]));
     }
 
     let hue = 0.55;
@@ -709,7 +446,6 @@
       if (parts.monitor && parts.monitor.setRGB) parts.monitor.setRGB(c, mode);
       if (parts.keyboard && parts.keyboard.setRGB) parts.keyboard.setRGB(c, mode, rainbowHue);
       if (parts.mouse && parts.mouse.setRGB) parts.mouse.setRGB(c, mode);
-      if (parts.ups && parts.ups.setRGB) parts.ups.setRGB(c, mode);
       if (parts.fanMaster && parts.fanMaster.setRGB) parts.fanMaster.setRGB(c, mode);
       if (parts.ramMaster && parts.ramMaster.setRGB) parts.ramMaster.setRGB(c, mode);
       if (parts.gpu && parts.gpu.setRGB) parts.gpu.setRGB(c, mode);
@@ -749,19 +485,23 @@
 
       // case/
       pcCase: global.createNZXTH9Flow,
-      h9Case: global.createNZXTH9Flow,
+      nzxtH9Flow: global.createNZXTH9Flow,
       fractalNorth: global.createFractalNorth,
 
       // cooling/
       cooler: global.createAMDWraithStealth,
       amdCooler: global.createAMDWraithStealth,
       intelCooler: global.createIntelStockCooler,
-      fan: global.createCorsairRS120ARGB,
+      fan: global.createLianLiUniFanSlInfinity || global.createCorsairRS120ARGB,
+      lianLiFan: global.createLianLiUniFanSlInfinity,
+      corsairFan: global.createCorsairRS120ARGB,
 
       // cpu/
       cpu: global.createAMDRyzen8000,
       amdCpu: global.createAMDRyzen8000,
-      intelCpu: global.createIntelCoreI9,
+      intelCoreI9: global.createIntelCoreI9,
+      intelCoreI7: global.createIntelCoreI7,
+      intelCoreLga1200: global.createIntelCoreLga1200,
 
       // Gpu/
       gpu: global.createPNYRtx5090,
@@ -775,8 +515,8 @@
 
       // RAM-Memory/
       ram: global.createTridentZ5RoyalDDR5 || global.createCorsairVengeanceDDR5,
-      royalRam: global.createTridentZ5RoyalDDR5,
-      vengeanceRam: global.createCorsairVengeanceDDR5,
+      tridentZ5Ram: global.createTridentZ5RoyalDDR5,
+      corsairRam: global.createCorsairVengeanceDDR5,
       ssd: global.createKingstonNV3SSD,
       hdd: global.createWDBlueHDD,
 
