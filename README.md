@@ -8,7 +8,7 @@
 
 A modular, zero-build **3D PC & Gaming Desk Studio** built with **Three.js (`r147`)**, inspired by **BuildCores**. Every hardware component, storage drive, UPS unit, and desk peripheral is procedurally generated as a standalone JavaScript module inside `PCPARTS/`—meaning zero external `.glb`/`.gltf` model downloads, lightweight instant loading, full real-time customization, and direct **Binary `.stl` export for 3D printing** (complete with raised 3D keycap letters and texture legends).
 
-Load everything into any Three.js scene via a single **jsDelivr** `<script>` tag, scan your local `PCPARTS/` folder directly in the browser, export slicer-ready `.stl` files via `stl.html`, or open `index.html` straight from `file://` without a bundler or dev server.
+Load everything into any Three.js scene via a single **jsDelivr** `<script>` tag, download the **[v1.0.0 release package](https://github.com/Shyshypika/Pc-Part-Models/releases/tag/v1.0.0)** for offline/self-hosted use if jsDelivr is blocked, export slicer-ready `.stl` files via `stl.html`, or open `index.html` straight from `file://` without a bundler or dev server.
 
 > **Work in Progress / Roadmap:** More GPUs, motherboards, cases, coolers, and peripherals are actively planned and will continue to be added to `PCPARTS/` over time.
 
@@ -17,7 +17,7 @@ Load everything into any Three.js scene via a single **jsDelivr** `<script>` tag
 ## Table of Contents
 
 - [Quick Start (One-Line jsDelivr CDN Setup)](#quick-start-one-line-jsdelivr-cdn-setup)
-- [Local / Self-Hosted Usage (`PCPARTS/`)](#local--self-hosted-usage-pcparts)
+- [Download Release Package / Local Usage (`v1.0.0`)](#download-release-package--local-usage-v100)
 - [3D Printing & STL Converter (`stl.html`)](#3d-printing--stl-converter-stlhtml)
 - [Key Features](#key-features)
 - [Repository Structure](#repository-structure)
@@ -43,7 +43,7 @@ Include `main.js` from jsDelivr in any HTML file. It automatically loads **Three
     body { margin: 0; overflow: hidden; background: #0d0f13; }
   </style>
   <!-- 1. Load main.js via jsDelivr (automatically loads Three.js + all PCPARTS) -->
-  <script src="[https://cdn.jsdelivr.net/gh/Shyshypika/Pc-Part-Models@main/main.js](https://cdn.jsdelivr.net/gh/Shyshypika/Pc-Part-Models@main/main.js)"></script>
+  <script src="[https://cdn.jsdelivr.net/gh/Shyshypika/Pc-Part-Models@v1.0.0/main.js](https://cdn.jsdelivr.net/gh/Shyshypika/Pc-Part-Models@v1.0.0/main.js)"></script>
 </head>
 <body>
   <script>
@@ -109,17 +109,30 @@ Include `main.js` from jsDelivr in any HTML file. It automatically loads **Three
 </html>
 ```
 
-> **CDN Versioning Tip:** Replace `@main` in `https://cdn.jsdelivr.net/gh/Shyshypika/Pc-Part-Models@main/main.js` with a GitHub release tag or commit hash (e.g., `@v1.0.0`) to pin versions and avoid CDN cache delays.
+> **CDN Versioning Tip:** Use `@v1.0.0` (or a specific commit hash) in `https://cdn.jsdelivr.net/gh/Shyshypika/Pc-Part-Models@v1.0.0/main.js` instead of `@main` to pin versions and avoid CDN cache delays.
 
 ---
 
-## Local / Self-Hosted Usage (`PCPARTS/`)
+## Download Release Package / Local Usage (`v1.0.0`)
 
-Prefer hosting the files yourself or only importing a couple of parts without using `main.js`?
+**If jsDelivr doesn't work** (for example, if `cdn.jsdelivr.net` is blocked by a school/corporate firewall, offline environment, or sandboxed online HTML editor), just download the packaged release directly from GitHub:
 
-1. Click **Code → Download ZIP** on GitHub (or run `git clone https://github.com/Shyshypika/Pc-Part-Models.git`).
-2. Copy the **`PCPARTS/`** folder into your project directory.
-3. Load Three.js `r147` and whichever part `.js` scripts you need directly in HTML:
+* **Download Package:** **[Pc-Part-Models v1.0.0 Release](https://github.com/Shyshypika/Pc-Part-Models/releases/tag/v1.0.0)**
+
+### Option A: Use `main.js` Locally with the Downloaded Package
+1. Download and extract the **`v1.0.0`** release archive from the link above.
+2. Keep `main.js` and the **`PCPARTS/`** folder in the same directory as your HTML file, and point your `<script>` tag to `./main.js`:
+   ```html
+   <script src="./main.js"></script>
+   ```
+3. Start a local web server in that folder (browsers require HTTP/HTTPS to load relative script modules):
+   ```bash
+   python3 -m http.server 8000
+   ```
+   Then open `http://localhost:8000` in your browser.
+
+### Option B: Import Individual `PCPARTS/` Files Directly
+If you only need one or two parts without using `main.js`, copy the **`PCPARTS/`** folder from the [v1.0.0 release](https://github.com/Shyshypika/Pc-Part-Models/releases/tag/v1.0.0) into your project and load Three.js `r147` plus whichever part `.js` scripts you need:
 
 ```html
 <script src="[https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js](https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js)"></script>
@@ -268,7 +281,7 @@ PCStudio.ready().then(({ parts }) => {
 | `Misc/` | `parts.keyboard` | `createCorsairK65Keyboard(opts)` | Corsair K65 Plus 75% RGB keyboard | `{ color: 'black' \| 'white' }` |
 | `Misc/` | `parts.mouse` / `parts.g502Mouse` | `createLogitechG502Mouse(opts)` | Logitech G502 HERO gaming mouse | `{ color: 'black' \| 'white' }` |
 | `Misc/` | `parts.prox2Mouse` | `createLogitechGProX2(opts)` | Logitech G PRO X2 wireless gaming mouse | `{ color: 'black' \| 'white' }` |
-| `Misc/` | `parts.ioShield` | `createRearIOShield()` | Rear motherboard I/O port shield | — |
+| `Misc/` | `parts.ioShield` | `createRearIOShield()` | Rear motherboard I/O port shield plate | — |
 | `Misc/` | `parts.ups` | `createAPCBN1350M2UPS(opts)` | APC Back-UPS Pro BN1350M2 UPS | `{ color: 'black' \| 'white' }` |
 
 ---
@@ -316,7 +329,7 @@ Both the **Gaming Desk** and the **PC Cases / Motherboards** include named `THRE
 
 ## Running `index.html` Locally
 
-1. Clone or download the repository.
+1. Clone the repository or download the **[v1.0.0 release package](https://github.com/Shyshypika/Pc-Part-Models/releases/tag/v1.0.0)**.
 2. Double-click `index.html` to open it directly in Chrome, Edge, Firefox, or Safari (`file://` protocol supported—no local server required).
 3. Use the left-hand **PC Part Studio** panel to:
    * Click **Scan Local PCPARTS Folder** to dynamically load any new `.js` part files.
@@ -346,4 +359,4 @@ Want to add a new GPU, case, cooler, or peripheral?
 
 * Inspired by **[BuildCores](https://www.buildcores.com/)** and interactive 3D PC building tools.
 * Built with **[Three.js](https://threejs.org/) (`r147`)**.
-````[cite: 6]
+````[cite: 2]
